@@ -1,0 +1,8 @@
+Name: workspace-assistant
+Description: Inspects virtual workspace files and writes a formatted changelog summary.
+Tools: sys.ls, sys.read, sys.write, sys.time.now
+
+1. List the files in the workspace using sys.ls.
+2. Read the release notes file using sys.read.
+3. Get the current timestamp with sys.time.now.
+4. Write a clean Markdown summary to summary.md using sys.write, then confirm what you wrote.

@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#2f4cb8"><title>Sharing, HashBin &amp; Local Library · GPTScript Online</title><link rel="icon" href="../icon.svg"><link rel="stylesheet" href="../src/docs.css?v=1"></head><body><header><a class="brand" href="../"><img src="../icon.svg" width="34" height="34" alt="">GPTScript Online</a><a href="../gallery.html">Sample gallery ↗</a></header><main>
+<!-- Generated from docs/sharing-and-hashbin.md by npm run docs. -->
+<h1>Sharing, HashBin &amp; Local Library</h1>
+<p>GPTScript Online uses <a href="https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments">Fragment Kit v0.5.0</a> so complete scripts—including source, input arguments, virtual workspace files, and max-step settings—travel inside client-side URL fragments.</p>
+<h2>URL Formats</h2>
+<ul><li><code>#v1.&lt;lz-string&gt;</code> — canonical compressed URL fragment written as you edit.</li><li><code>#&lt;cid&gt;</code> — immutable content-addressed <a href="https://hashbin.org/">HashBin</a> document verified by size prefix and SHA-512 digest.</li><li><code>?example=&lt;id&gt;</code> — opens a sample from the <a href="../gallery.html">Sample Gallery</a> and replaces the URL with its fragment.</li><li><code>#&lt;encoded source&gt;</code>, <code>?compressed=...</code>, <code>?doc=...</code> — legacy link formats supported for reading.</li></ul>
+<h2>HashBin Document Envelope</h2>
+<pre><code class="language-json">{
+  &quot;format&quot;: &quot;hashbin-diagram&quot;,
+  &quot;version&quot;: 1,
+  &quot;type&quot;: &quot;gptscript&quot;,
+  &quot;src&quot;: &quot;Name: hello\nSay hello.&quot;,
+  &quot;gptscript&quot;: {
+    &quot;input&quot;: &quot;&quot;,
+    &quot;files&quot;: {},
+    &quot;maxSteps&quot;: 12
+  }
+}</code></pre>
+<p>Documents are capped at 5 MiB of UTF-8. Loading <code>#&lt;cid&gt;</code> links works immediately; saving via <strong>Save to HashBin</strong> requires a registered <code>hashbin-client-id</code> in <code>index.html</code>.</p>
+<h2>QR Codes, Drafts &amp; Local Library</h2>
+<ul><li><strong>QR Code</strong>: Generates an SVG/PNG QR code of the current share link (or saved HashBin CID link) and includes a built-in camera and image QR scanner.</li><li><strong>Local Drafts</strong>: Unsaved edits are preserved under prefixed <code>gptscriptonline:</code> browser storage. Opening a shared link never silently overwrites your saved draft; restore it explicitly from <strong>More ··· → Resume saved work</strong>.</li><li><strong>Local Library</strong>: Use <strong>Save</strong>, <strong>Save as…</strong>, and <strong>Library</strong> in the toolbar to keep named scripts and explicit-save revision history in IndexedDB, with file and HashBin catalog export/import.</li></ul>
+</main></body></html>

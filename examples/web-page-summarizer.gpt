@@ -1,0 +1,7 @@
+Name: web-summarizer
+Description: Fetches a public HTTPS page with sys.http.html2text and produces a concise brief.
+Tools: sys.http.html2text
+Param: url: Public HTTPS URL that permits browser CORS
+
+Fetch ${url} using sys.http.html2text.
+Summarize the main purpose of the page in 3 bullet points and list any key links or terms mentioned.

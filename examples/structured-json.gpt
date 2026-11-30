@@ -1,0 +1,11 @@
+Name: extract-action-items
+Description: Extracts structured JSON tasks, owners, and due dates from meeting notes.
+Param: notes: Raw meeting notes text
+JSON Response: true
+Temperature: 0
+
+Read the meeting notes below and return strictly valid JSON with this exact shape:
+{"summary":"string","actions":[{"owner":"string","task":"string","due":"string or null"}]}
+
+Meeting notes:
+${notes}

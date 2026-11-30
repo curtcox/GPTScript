@@ -1,0 +1,66 @@
+ace.define('ace/mode/gptscript_highlight_rules', ['require', 'exports', 'module', 'ace/lib/oop', 'ace/mode/text_highlight_rules'], function(require, exports, module) {
+  'use strict';
+  var oop = require('../lib/oop');
+  var TextHighlightRules = require('./text_highlight_rules').TextHighlightRules;
+
+  var GPTScriptHighlightRules = function() {
+    this.$rules = {
+      start: [
+        { token: 'keyword.operator.separator', regex: '^---\\s*$' },
+        { token: 'meta.shebang', regex: '^#!.*$' },
+        { token: 'comment.line.number-sign', regex: '^\\s*#.*$' },
+        {
+          token: ['keyword.control.directive', 'punctuation.separator', 'variable.parameter', 'punctuation.separator', 'string.unquoted'],
+          regex: '^((?:param|parameter|arg|args))(\\s*:\\s*)([A-Za-z_][A-Za-z0-9_-]*)(\\s*:\\s*)(.*)$',
+          caseInsensitive: true
+        },
+        {
+          token: ['keyword.control.directive', 'punctuation.separator', 'constant.language.boolean'],
+          regex: '^((?:json\\s*response|chat|internal\\s*prompt|cache))(\\s*:\\s*)(true|false)\\s*$',
+          caseInsensitive: true
+        },
+        {
+          token: ['keyword.control.directive', 'punctuation.separator', 'constant.numeric'],
+          regex: '^((?:temperature|max\\s*tokens))(\\s*:\\s*)([0-9]+(?:\\.[0-9]+)?)\\s*$',
+          caseInsensitive: true
+        },
+        {
+          token: ['keyword.control.directive', 'punctuation.separator', 'support.function'],
+          regex: '^((?:tools?|context|share\\s*tools?|share\\s*context|export|export\\s*context|credentials?|share\\s*credentials?))(\\s*:\\s*)(.*)$',
+          caseInsensitive: true
+        },
+        {
+          token: ['keyword.control.directive', 'punctuation.separator', 'entity.name.function'],
+          regex: '^((?:name|description|model\\s*name|global\\s*model\\s*name|model\\s*provider|global\\s*tools?|type|metadata|agents?))(\\s*:\\s*)(.*)$',
+          caseInsensitive: true
+        },
+        { token: 'variable.other.interpolation', regex: '\\$\\{[A-Za-z_][A-Za-z0-9_-]*\\}' },
+        { token: 'variable.other.interpolation', regex: '\\$[A-Za-z_][A-Za-z0-9_-]*' },
+        { token: 'support.constant.sys', regex: '\\bsys\\.[a-z0-9_.]+' }
+      ]
+    };
+  };
+
+  oop.inherits(GPTScriptHighlightRules, TextHighlightRules);
+  exports.GPTScriptHighlightRules = GPTScriptHighlightRules;
+});
+
+ace.define('ace/mode/gptscript', ['require', 'exports', 'module', 'ace/lib/oop', 'ace/mode/text', 'ace/mode/gptscript_highlight_rules'], function(require, exports, module) {
+  'use strict';
+  var oop = require('../lib/oop');
+  var TextMode = require('./text').Mode;
+  var GPTScriptHighlightRules = require('./gptscript_highlight_rules').GPTScriptHighlightRules;
+
+  var Mode = function() {
+    this.HighlightRules = GPTScriptHighlightRules;
+    this.$behaviour = this.$defaultBehaviour;
+  };
+  oop.inherits(Mode, TextMode);
+
+  (function() {
+    this.lineCommentStart = '#';
+    this.$id = 'ace/mode/gptscript';
+  }).call(Mode.prototype);
+
+  exports.Mode = Mode;
+});

@@ -1,0 +1,27 @@
+Name: budget-planner
+Description: Combines LLM planning with a deterministic sandboxed JavaScript calculator tool.
+Tools: calculate-budget
+Param: items: Comma-separated item:cost pairs (e.g. hosting:24, domain:12, coffee:18)
+
+Call calculate-budget with ${items} to compute exact totals and percentages.
+Then present a clear summary table and suggest one way to trim 15%.
+
+---
+Name: calculate-budget
+Description: Computes exact item totals, percentages, and a 15% savings target in JavaScript.
+Param: items: Comma-separated item:cost pairs
+#!/usr/bin/env node
+const pairs = String(args.items || '')
+  .split(',')
+  .map(part => part.trim())
+  .filter(Boolean)
+  .map(part => {
+    const [label, raw] = part.split(':');
+    return { label: (label || 'item').trim(), cost: Number(raw) || 0 };
+  });
+const total = pairs.reduce((sum, item) => sum + item.cost, 0);
+const breakdown = pairs.map(item => ({
+  ...item,
+  percent: total ? Number(((item.cost / total) * 100).toFixed(1)) : 0,
+}));
+console.log(JSON.stringify({ total: Number(total.toFixed(2)), target15PctCut: Number((total * 0.15).toFixed(2)), breakdown }, null, 2));

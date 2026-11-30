@@ -1,0 +1,6 @@
+Name: hello-gptscript
+Description: Explains a topic with a crisp analogy and three practical takeaways.
+Param: topic: The subject to explain
+
+Explain ${topic} clearly for a curious developer.
+Start with one memorable analogy, then list three concrete takeaways.

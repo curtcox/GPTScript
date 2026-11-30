@@ -1,0 +1,20 @@
+name: Test GPTScript Online
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: curtcox/Tools-for-pages-with-state-in-URL-fragments/.github/workflows/test.yml@v2
+    with:
+      pre-test: npm test
+      kit-path: vendor/fragment-kit-v0.5.0
+      contract-config: testing-contract.config.mjs
+      server-command: PORT=8000 node tests/browser/server.cjs
+      browser-command: node tests/browser/ai.cjs && FULL_GALLERY=1 npm run test:browser
+  kit:
+    uses: curtcox/Tools-for-pages-with-state-in-URL-fragments/.github/workflows/kit-check.yml@v2
+    with:
+      kit-path: vendor/fragment-kit-v0.5.0

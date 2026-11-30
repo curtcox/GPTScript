@@ -1,0 +1,23 @@
+Name: research-brief
+Description: Coordinates an outline generator and a fact-checking editor to produce a crisp brief.
+Tools: draft-outline, critique-draft
+Param: topic: Topic to research
+
+First call draft-outline with ${topic} to get a structured outline.
+Next call critique-draft to tighten the claims and remove fluff.
+Return the final polished brief.
+
+---
+Name: draft-outline
+Description: Drafts a three-section outline for a topic.
+Param: topic: Subject to outline
+
+Write a concise three-section outline (Problem, Core Idea, Tradeoffs) for: ${topic}.
+
+---
+Name: critique-draft
+Description: Reviews a draft outline for clarity, precision, and missing caveats.
+Param: draft: Draft text to review
+
+Review the following draft, highlight weak or vague points, and return a sharper revision:
+${draft}

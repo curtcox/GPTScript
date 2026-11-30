@@ -1,0 +1,17 @@
+Name: release-announcer
+Description: Uses shared context rules and shared tools to draft a concise release note.
+Context: style-guide
+Param: version: Release version string
+
+Write a short release announcement for version ${version}.
+Include today's UTC date using the shared time tool.
+
+---
+Name: style-guide
+Description: Supplies writing style constraints and shares sys.time.now with callers.
+Share Tools: sys.time.now
+#!sys.echo
+Style rules:
+- Maximum 4 bullet points.
+- Active voice, no marketing hype.
+- Always include the exact UTC date from sys.time.now.

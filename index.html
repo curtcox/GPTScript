@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IMEqdP+AkCKdxhM3X7mQM4pV/chykJXPvdtndD+XeH8=' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: blob: data: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' https://ai.hashbin.page; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f4cb8">
+  <meta name="description" content="Create, visualize, run, and share GPTScript (.gpt) programs in your browser. Interactive tool graph, virtual workspace, sandboxed JS tools, and URL-fragment sharing.">
+  <meta name="hashbin-client-id" content="">
+  <meta name="fragment-kit" content="gptscript-fragment-kit-v0.5.0">
+  <title>GPTScript Online</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="vendor/fragment-kit-v0.5.0/src/ui/kit.css">
+  <link rel="stylesheet" href="vendor/fragment-kit-v0.5.0/src/ai/ui/ai.css">
+  <link rel="stylesheet" href="src/app.css?v=1">
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt=""><span>GPTScript<span class="brand-light"> Online</span></span></a>
+    <span class="tagline">Natural-language tools, runnable in your browser.</span>
+    <a class="github" href="https://github.com/curtcox/GPTScript" target="_blank" rel="noopener">Fork on GitHub ↗</a>
+  </header>
+
+  <div class="toolbar">
+    <button id="run" type="button" class="primary" title="Run GPTScript (Ctrl/Cmd+Enter)">▶ Run</button>
+    <button id="stop" type="button" disabled>■ Stop</button>
+    <label class="model-picker">
+      <span class="sr-only">Model</span>
+      <select id="run-model" aria-label="Execution model">
+        <option value="">No model connected</option>
+      </select>
+    </label>
+    <span class="toolbar-separator"></span>
+    <button id="download-open" type="button">↓ Download</button>
+    <button id="share-open" type="button">↗ Share</button>
+    <button id="qr-open" type="button">QR code</button>
+    <button id="hide-editor" type="button">Hide editor</button>
+    <button id="more-toggle" type="button" aria-expanded="false" aria-controls="more">More ···</button>
+  </div>
+
+  <div id="more" class="more" hidden>
+    <div class="control-row docs">
+      <a href="https://docs.gptscript.ai/" target="_blank" rel="noopener">GPTScript manual ↗</a>
+      <a href="https://docs.gptscript.ai/reference/gpt-file-reference" target="_blank" rel="noopener">GPT file reference ↗</a>
+      <a href="docs/index.html">Browser guide</a>
+      <a href="gallery.html">Sample gallery</a>
+    </div>
+  </div>
+
+  <main id="workspace" data-tab="split">
+    <section id="code-pane" aria-label="GPTScript source">
+      <div class="pane-heading">
+        <span><span class="file-dot"></span> script.gpt</span>
+        <a href="gallery.html">Explore samples ↗</a>
+      </div>
+      <div id="editor" aria-label="GPTScript editor"></div>
+      <section id="input-pane" aria-label="Script inputs and virtual workspace files">
+        <details open>
+          <summary>
+            Inputs &amp; Workspace
+            <span id="input-count" class="badge">empty</span>
+            <span id="input-hint" class="input-hint">Optional input text or JSON arguments</span>
+          </summary>
+          <div class="input-body">
+            <label class="field-label" for="script-input">Script arguments / input</label>
+            <textarea id="script-input" spellcheck="false" placeholder="Plain text, --param value, or JSON object" aria-label="Script input"></textarea>
+
+            <div class="workspace-bar">
+              <label class="field-label" for="workspace-file-name">Virtual workspace files</label>
+              <div class="workspace-add-row">
+                <input id="workspace-file-name" type="text" placeholder="e.g. notes.txt" aria-label="New workspace file name">
+                <button id="workspace-file-add" type="button">Add file</button>
+                <label class="steps-label">Max steps <input id="max-steps" type="number" min="1" max="50" value="12" aria-label="Max tool steps"></label>
+              </div>
+              <div id="workspace-file-list" class="file-chip-list"></div>
+              <div class="workspace-editor-row">
+                <textarea id="workspace-file-content" hidden spellcheck="false" aria-label="Selected workspace file content"></textarea>
+                <button id="workspace-file-delete" type="button" hidden>Remove file</button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+    </section>
+
+    <div id="splitter" role="separator" tabindex="0" aria-label="Resize editor" aria-orientation="vertical" aria-valuenow="50"></div>
+
+    <section id="output-pane" aria-label="GPTScript output">
+      <div class="pane-heading output-heading">
+        <div class="view-tablist" role="tablist" aria-label="Output views">
+          <button type="button" role="tab" id="view-tab-graph" data-view="graph" aria-selected="true" tabindex="0">Tool Graph</button>
+          <button type="button" role="tab" id="view-tab-run" data-view="run" aria-selected="false" tabindex="-1">Run &amp; Chat</button>
+          <button type="button" role="tab" id="view-tab-inspect" data-view="inspect" aria-selected="false" tabindex="-1">Inspect</button>
+        </div>
+        <div class="output-actions">
+          <button id="copy-output" type="button">Copy</button>
+          <button id="clear-output" type="button">Clear</button>
+        </div>
+      </div>
+
+      <div id="panel-graph" class="output-panel" role="tabpanel" aria-labelledby="view-tab-graph" tabindex="0">
+        <div class="graph-toolbar">
+          <button id="graph-zoom-in" type="button" aria-label="Zoom in">+</button>
+          <button id="graph-zoom-out" type="button" aria-label="Zoom out">−</button>
+          <button id="graph-fit" type="button">Fit</button>
+        </div>
+        <div id="graph-stage" class="graph-stage"></div>
+        <div id="diagnostics-list" class="diagnostics-list" aria-live="polite"></div>
+      </div>
+
+      <div id="panel-run" class="output-panel" role="tabpanel" aria-labelledby="view-tab-run" hidden tabindex="-1">
+        <div class="run-panel-bar">
+          <button id="apply-run-files" type="button" hidden>Apply workspace changes to starter files</button>
+        </div>
+        <div id="run-trace" class="run-trace" aria-live="polite"></div>
+        <div id="chat-composer" class="chat-composer" hidden>
+          <textarea id="chat-input" rows="2" placeholder="Reply in chat… (Enter to send, Shift+Enter for newline)" aria-label="Chat message"></textarea>
+          <div class="chat-buttons">
+            <button id="chat-send" type="button" class="primary">Send</button>
+            <button id="chat-reset" type="button">New chat</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-inspect" class="output-panel" role="tabpanel" aria-labelledby="view-tab-inspect" hidden tabindex="-1">
+        <div id="inspect-body" class="inspect-body"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="run-status">
+      <span id="status-dot"></span>
+      <span id="status" data-fk-primary-status role="status">Loading GPTScript…</span>
+    </div>
+    <div class="environment">
+      <span>GPTScript Online · Browser Runtime</span>
+      <span class="offline">
+        <span id="offline-status">Preparing offline use…</span>
+        <button id="offline-action" type="button" hidden>Retry offline setup</button>
+      </span>
+    </div>
+  </footer>
+
+  <dialog id="download-dialog" closedby="any" aria-labelledby="download-dialog-title">
+    <div class="dialog-title">
+      <h1 id="download-dialog-title">Download</h1>
+      <form method="dialog"><button value="close" aria-label="Close download dialog">×</button></form>
+    </div>
+    <div class="download-options">
+      <button id="download-source" type="button" autofocus>script.gpt</button>
+      <button id="download-trace" type="button">trace.md</button>
+      <button id="download-svg" type="button">tool-graph.svg</button>
+      <button id="download-png" type="button">tool-graph.png</button>
+      <button id="download-files" type="button">workspace-files.json</button>
+    </div>
+    <p id="download-status" role="status"></p>
+  </dialog>
+
+  <script src="ace/ace.js?v=1"></script>
+  <script src="ace/mode-gptscript.js?v=1"></script>
+  <script src="ace/theme-chrome.js?v=1"></script>
+  <script src="ace/ext-language_tools.js?v=1"></script>
+  <script src="svg-pan-zoom.min.js?v=1"></script>
+  <script src="src/gptscript-parser.js?v=1"></script>
+  <script src="src/gptscript-graph.js?v=1"></script>
+  <script src="src/gptscript-workspace.js?v=1"></script>
+  <script src="src/gptscript-sandbox.js?v=1"></script>
+  <script src="src/gptscript-runtime.js?v=1"></script>
+  <script src="src/export.js?v=1"></script>
+  <script src="src/output-view.js?v=1"></script>
+  <script src="src/examples.js?v=1"></script>
+  <script type="module" src="src/app.js?v=1"></script>
+  <script type="module" src="src/offline-ui.mjs"></script>
+  <script type="module" src="src/domain-migration.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "dependencies": {
+    "src/examples.js": "e0a78efb1607726be8d7c7fd1ff3f016865360119b597ff56381b5dce153b1be",
+    "src/gptscript-parser.js": "68a6b48ba8a090f8489c80fcef9fa9141115dca134f9fc7650d13017a7981366",
+    "src/gptscript-graph.js": "cd63e0aaa6f113e587479f1fb8aa5e5832c98f259155a50e1155c754dd084fb6",
+    "scripts/render-previews.mjs": "c4e3d241194427e0a2dad9a0ce5ad065fa05fb85b21cbcd806180c5d1b9fed6d",
+    "gallery/previews/hello-world.svg": "2dc701ecbc8601fbb9d66f9d16b4ff46341156b3dfb578ed88eab8f9015222c3",
+    "gallery/previews/multi-tool-research.svg": "98a652e531d9a0f375031bbf1820c4c3e89d444597bf19e05245381f2d2c68ae",
+    "gallery/previews/structured-json.svg": "e726f0f84d33d8617e22b920d55794a4c5c4cd31cb2f7d69e39e315f042ae89d",
+    "gallery/previews/workspace-editor.svg": "d726096efb64a56ac96cc98dba40141faceb049abc6f167992d9e9bdd1bf9ad9",
+    "gallery/previews/interactive-chat.svg": "78a1bde56ab56814b409e0c43345e55df07207b307fd4074aa26d0b549dd4990",
+    "gallery/previews/context-and-shared-tools.svg": "6102fe83d268eb0528a7ab8592b58a7d64e97d2d49f7096d0b9c20967b7187ac",
+    "gallery/previews/js-tool-calculator.svg": "368c1746cfdf1570fa71a718d1fae14575c62deb5553341d860ae17e15621675",
+    "gallery/previews/web-page-summarizer.svg": "e0a143901aa2a987982bbea4ec6946ef111612ba90ab9d7d98ffb37c53febe40"
+  },
+  "renderer": "7128891b4fa79fa1b045d0c1e87e199644dadcc602cf7146b24ccec300007c8f",
+  "examples": {
+    "hello-world": {
+      "document": "014dadd4c01206a5070652dc5b486c4991f80bd8152e1322d8e0600e4b9cf5b0",
+      "cover": "4e13334c30927dc1839df5a8b37b7398db51583c208d58b8e07c0e9408e53cb8"
+    },
+    "multi-tool-research": {
+      "document": "c7649ea8be7c9f4b44f201015dfc99aae18d97433780b578793e0549cef96a05",
+      "cover": "2085b6166bee9ec62a09f099f7a0346d50571550088556464e1f3b04dede9de3"
+    },
+    "structured-json": {
+      "document": "c010efb872b9726964d56d92402892bb17d9a309ac66fed45e40510b0ff99fdb",
+      "cover": "209a690dcb55a0ec010920fb968b48ca126f57c18ea42fa16e3bc5a621743d05"
+    },
+    "workspace-editor": {
+      "document": "2eb8497c64a41e259b96f0e85699006bebd98a44303cc8bc40c14fa3aec40d25",
+      "cover": "03062dfa7b7f14a48466beebb39f84eba5203ea9c192d250b142c82d3bec21aa"
+    },
+    "interactive-chat": {
+      "document": "74b7ffd3b815cf515f2cd6c0ee9e68c8975cdf8bd5b06e3922f933b77415bf71",
+      "cover": "1b25d886a1b854b162cde2d0231aa262fbf603af0ac48204bfc24b4630b8838e"
+    },
+    "context-and-shared-tools": {
+      "document": "b924343f1aae91f9e226d1cbf031ffae8fb30d05a00223d5c87e015c24628e13",
+      "cover": "ac6126347fafb77e60987605cbe9f48082394bdf30532f60c740748c5eddfcc5"
+    },
+    "js-tool-calculator": {
+      "document": "e17b59a0df00c7a2333a3efcc8e25aa36b6c7c69a4a29e2322fd4ea02cd3361f",
+      "cover": "177d8b1ad7b1fac65a12021b48340a0c3a5112d1cc3c3f7907b29ce60e116bf9"
+    },
+    "web-page-summarizer": {
+      "document": "95cabfea856b95236d2773883d7683622d7737742f30415be917388bef256daf",
+      "cover": "5648ee3b2a3f3ef68d60812ec4c848b8d88b99d472e1c92e17e5901dcbd79788"
+    }
+  }
+}

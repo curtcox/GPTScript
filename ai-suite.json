@@ -1,0 +1,151 @@
+{
+  "format": "fragment-kit-eval-suite",
+  "version": 1,
+  "app": "gptscript",
+  "cases": [
+    {
+      "id": "add-param",
+      "kind": "change",
+      "base": {
+        "src": "Name: greeter\nDescription: Greets a visitor.\n\nWrite a short welcome message.",
+        "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+      },
+      "request": "Add a Param named audience and reference ${audience} in the prompt.",
+      "checks": [
+        { "type": "valid" },
+        { "type": "unchangedFields", "fields": ["/gptscript"] },
+        { "type": "site", "name": "parsesAndMatches", "expected": { "hasParam": "audience" } }
+      ],
+      "reference": {
+        "good": {
+          "src": "Name: greeter\nDescription: Greets a visitor.\nParam: audience: Target audience\n\nWrite a short welcome message for ${audience}.",
+          "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+        },
+        "bad": {
+          "src": "Name: greeter\nDescription: Greets a visitor.\n\nWrite a short welcome message.",
+          "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+        }
+      }
+    },
+    {
+      "id": "enable-chat",
+      "kind": "change",
+      "base": {
+        "src": "Name: coach\nDescription: Helps users plan projects.\n\nAsk what the user is building.",
+        "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+      },
+      "request": "Turn this script into an interactive Chat agent by setting Chat: true.",
+      "checks": [
+        { "type": "valid" },
+        { "type": "unchangedFields", "fields": ["/gptscript"] },
+        { "type": "site", "name": "parsesAndMatches", "expected": { "chat": true } }
+      ],
+      "reference": {
+        "good": {
+          "src": "Name: coach\nDescription: Helps users plan projects.\nChat: true\n\nAsk what the user is building.",
+          "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+        },
+        "bad": {
+          "src": "Name: coach\nDescription: Helps users plan projects.\n\nAsk what the user is building.",
+          "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+        }
+      }
+    },
+    {
+      "id": "enable-json",
+      "kind": "change",
+      "base": {
+        "src": "Name: classifier\nDescription: Classifies feedback.\nParam: text: Customer comment\n\nClassify ${text} as positive, neutral, or negative.",
+        "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+      },
+      "request": "Enable JSON Response: true and instruct the model to return JSON with a sentiment key.",
+      "checks": [
+        { "type": "valid" },
+        { "type": "unchangedFields", "fields": ["/gptscript"] },
+        { "type": "site", "name": "parsesAndMatches", "expected": { "jsonResponse": true } }
+      ],
+      "reference": {
+        "good": {
+          "src": "Name: classifier\nDescription: Classifies feedback.\nParam: text: Customer comment\nJSON Response: true\n\nClassify ${text} and return JSON {\"sentiment\":\"positive|neutral|negative\"}.",
+          "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+        },
+        "bad": {
+          "src": "Name: classifier\nDescription: Classifies feedback.\nParam: text: Customer comment\n\nClassify ${text} as positive, neutral, or negative.",
+          "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+        }
+      }
+    },
+    {
+      "id": "add-sys-time",
+      "kind": "change",
+      "base": {
+        "src": "Name: standup\nDescription: Writes a brief status update.\n\nDraft a daily status update.",
+        "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+      },
+      "request": "Give this tool access to sys.time.now via the Tools directive.",
+      "checks": [
+        { "type": "valid" },
+        { "type": "unchangedFields", "fields": ["/gptscript"] },
+        { "type": "site", "name": "parsesAndMatches", "expected": { "hasTool": "sys.time.now" } }
+      ],
+      "reference": {
+        "good": {
+          "src": "Name: standup\nDescription: Writes a brief status update.\nTools: sys.time.now\n\nCheck the current time with sys.time.now and draft a daily status update.",
+          "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+        },
+        "bad": {
+          "src": "Name: standup\nDescription: Writes a brief status update.\n\nDraft a daily status update.",
+          "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+        }
+      }
+    },
+    {
+      "id": "add-echo-context",
+      "kind": "change",
+      "base": {
+        "src": "Name: writer\nDescription: Drafts concise notes.\n\nSummarize the latest sprint.",
+        "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+      },
+      "request": "Add a Context directive referencing a new #!sys.echo tool named guidelines.",
+      "checks": [
+        { "type": "valid" },
+        { "type": "unchangedFields", "fields": ["/gptscript"] },
+        { "type": "site", "name": "parsesAndMatches", "expected": { "hasContext": "guidelines", "minTools": 2 } }
+      ],
+      "reference": {
+        "good": {
+          "src": "Name: writer\nDescription: Drafts concise notes.\nContext: guidelines\n\nSummarize the latest sprint.\n---\nName: guidelines\n#!sys.echo\nKeep summaries under 3 bullet points.",
+          "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+        },
+        "bad": {
+          "src": "Name: writer\nDescription: Drafts concise notes.\n\nSummarize the latest sprint.",
+          "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+        }
+      }
+    },
+    {
+      "id": "set-temperature",
+      "kind": "change",
+      "base": {
+        "src": "Name: storyteller\nDescription: Writes micro-fiction.\n\nWrite a two-sentence sci-fi story.",
+        "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+      },
+      "request": "Set Temperature: 0.7 on the tool.",
+      "checks": [
+        { "type": "valid" },
+        { "type": "unchangedFields", "fields": ["/gptscript"] },
+        { "type": "site", "name": "parsesAndMatches", "expected": { "temperature": 0.7 } }
+      ],
+      "reference": {
+        "good": {
+          "src": "Name: storyteller\nDescription: Writes micro-fiction.\nTemperature: 0.7\n\nWrite a two-sentence sci-fi story.",
+          "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+        },
+        "bad": {
+          "src": "Name: storyteller\nDescription: Writes micro-fiction.\n\nWrite a two-sentence sci-fi story.",
+          "gptscript": { "input": "", "files": {}, "maxSteps": 12 }
+        }
+      }
+    }
+  ]
+}
