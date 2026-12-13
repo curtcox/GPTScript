@@ -7,7 +7,7 @@
     "test:browser": "node tests/browser/all.cjs",
     "test:ai": "node tests/browser/ai.cjs",
     "test:contracts": "playwright test --config vendor/fragment-kit-v0.5.0/testing/playwright.config.js",
-    "check": "node scripts/check.mjs",
+    "check": "node scripts/check.mjs && tasklines check --strict TASKS.md",
     "gallery": "node scripts/render-gallery.mjs",
     "gallery:previews": "node scripts/render-previews.mjs",
     "docs": "node scripts/render-docs.mjs",
@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",
-    "playwright": "1.64.1"
+    "playwright": "1.64.1",
+    "todo": "github:curtcox/todo#v0.1.0"
   }
 }
