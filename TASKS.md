@@ -17,3 +17,21 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
   - [ ] Register GPTScript Online on HashBin for `https://gptscript.hashbin.page/`, and give the public client ID ^register-hashbin needs:ops who:curt #external
 - [ ] Move from Fragment Kit v0.5.0 to v0.8.1, the version the rest of the fleet pins ^kit-0.8.1
 - [ ] Audit against PRINCIPLES.md and declare the deviations in AGENTS.md, as the fleet audit of 2026-12-09 did for the other apps ^principles-audit
+  - [ ] Fix the DRY and module-barrier findings of the 2026-12-20 architecture review ^dry-fixes
+    - [ ] One declarative GPTScript language spec module that every other copy reads ^lang-spec
+      - [ ] Directive table (name, aliases, value type, default, validator) feeding the parser defaults, list/boolean handling, Ace highlighting, autocomplete and the Ask AI description ^lang-directives
+      - [ ] sys.* tool table (params, argument aliases, handler, browser support) replacing the parser's two sets and the workspace if-chain ^lang-sys-tools
+      - [ ] Tool-reference relations (tools, context, share tools, share context, agents) named once, used by parser, runtime and graph ^lang-relations
+    - [ ] One source for document limits: max-steps range and default, the 64-file cap, a single path sanitizer, sample documents built through type.normalize ^doc-limits
+    - [ ] Generate src/examples.js from examples/*.gpt instead of keeping two hand-written copies ^examples-generated
+    - [ ] Replace app.js's six cancel-and-apply sequences and loose state flags with one document-transition function; do it with or after the Fragment Kit v0.8.1 move ^doc-transition
+      Should wait on ^kit-0.8.1, but after: can't name it: tasklines rejects dots in task names, so this note stands in for the dependency.
+    - [ ] Typed error codes and load results in place of matching on message text (app.js needsModel regex, the 'Loaded from HashBin.' status comparison) ^typed-errors
+    - [ ] AGENTS.md rule that language vocabulary and document limits live only in their spec modules, with a test that fails on a second definition ^single-source-rule after:lang-spec,doc-limits
+- [ ] Identify and add tools to the build and release checks that would have flagged the 2026-12-20 review findings ^review-tooling
+  - [ ] Survey candidate tools for a build-free repo (jscpd, ESLint core and sonarjs rules, dependency-cruiser, others) and record which review finding each would have caught, in todo/review-tooling.md ^tooling-survey
+  - [ ] Duplicate-code detection in npm run check, with a baseline that only goes down ^check-duplication after:tooling-survey
+  - [ ] Lint for size, complexity, magic numbers and repeated literals in src/, with a baseline that only goes down ^check-lint after:tooling-survey
+  - [ ] Lint rule forbidding control flow on display text: comparisons with textContent and regex tests of error messages ^check-text-control after:tooling-survey
+  - [ ] Module-boundary rules: engines never import app or UI code, and only fragment-config imports the vendored kit ^check-boundaries after:tooling-survey
+  - [ ] Run the new checks in CI and before release through npm run check, and document them in AGENTS.md Maintenance & Verification ^check-ci after:check-duplication,check-lint,check-text-control,check-boundaries
