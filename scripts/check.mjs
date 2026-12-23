@@ -23,6 +23,6 @@ execFileSync(process.execPath, [new URL('scripts/render-previews.mjs', root).pat
 execFileSync(process.execPath, [new URL('scripts/render-gallery.mjs', root).pathname, '--check'], { stdio: 'inherit' });
 execFileSync(process.execPath, [new URL('scripts/render-docs.mjs', root).pathname, '--check'], { stdio: 'inherit' });
 execFileSync(process.execPath, [new URL('scripts/update-offline.mjs', root).pathname, '--check'], { stdio: 'inherit' });
-execFileSync(process.execPath, [new URL('vendor/fragment-kit-v0.12.0/tools/check.mjs', root).pathname, '--config', new URL('fragment-kit.config.json', root).pathname], { stdio: 'inherit' });
+execFileSync(process.execPath, [new URL('vendor/fragment-kit-v0.12.1/tools/check.mjs', root).pathname, '--config', new URL('fragment-kit.config.json', root).pathname], { stdio: 'inherit' });
 
 console.log('Syntax, previews, gallery, docs, offline and Fragment Kit checks passed.');

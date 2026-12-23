@@ -19,7 +19,7 @@ const { createServer } = require('./server.cjs');
     // 1. Validate every reference pair in ai-suite.json
     const suite = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../ai-suite.json'), 'utf8'));
     const count = await page.evaluate(async suiteData => {
-      const { parseSuite, validateReferences } = await import('./vendor/fragment-kit-v0.12.0/src/ai/index.js');
+      const { parseSuite, validateReferences } = await import('./vendor/fragment-kit-v0.12.1/src/ai/index.js');
       for (const c of suiteData.cases) {
         await validateReferences(parseSuite({ ...suiteData, cases: [c] }, GPTScriptOnline.ai.type), GPTScriptOnline.ai.type);
       }

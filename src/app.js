@@ -1,5 +1,5 @@
 import { mountGPTScriptAi } from './ai.mjs';
-import { handleAiCallback } from '../vendor/fragment-kit-v0.12.0/src/ai/index.js';
+import { handleAiCallback } from '../vendor/fragment-kit-v0.12.1/src/ai/index.js';
 
 let aiCallback = false;
 let aiCallbackError;
@@ -17,7 +17,7 @@ import {
   createLibraryPanel,
   showFailure,
   recordStep,
-} from '../vendor/fragment-kit-v0.12.0/src/index.js';
+} from '../vendor/fragment-kit-v0.12.1/src/index.js';
 import { mountPhoneToolbar } from './phone-toolbar.js';
 import GPTScriptDrafts from './editor-drafts.mjs';
 import {

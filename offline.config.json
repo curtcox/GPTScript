@@ -38,7 +38,7 @@
     "src/output-view.js",
     "src/phone-toolbar.js",
     "svg-pan-zoom.min.js",
-    "vendor/fragment-kit-v0.12.0/src",
-    "vendor/fragment-kit-v0.12.0/vendor"
+    "vendor/fragment-kit-v0.12.1/src",
+    "vendor/fragment-kit-v0.12.1/vendor"
   ]
 }

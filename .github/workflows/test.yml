@@ -10,11 +10,11 @@ jobs:
     uses: curtcox/Tools-for-pages-with-state-in-URL-fragments/.github/workflows/test.yml@v2
     with:
       pre-test: npm test
-      kit-path: vendor/fragment-kit-v0.12.0
+      kit-path: vendor/fragment-kit-v0.12.1
       contract-config: testing-contract.config.mjs
       server-command: PORT=8000 node tests/browser/server.cjs
       browser-command: node tests/browser/ai.cjs && node tests/browser/problem-reports.cjs && FULL_GALLERY=1 npm run test:browser
   kit:
     uses: curtcox/Tools-for-pages-with-state-in-URL-fragments/.github/workflows/kit-check.yml@v2
     with:
-      kit-path: vendor/fragment-kit-v0.12.0
+      kit-path: vendor/fragment-kit-v0.12.1
