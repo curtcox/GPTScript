@@ -1,4 +1,4 @@
-import * as kit from '../vendor/fragment-kit-v0.5.0/src/index.js';
+import * as kit from '../vendor/fragment-kit-v0.12.0/src/index.js';
 import appConfig from '../fragment-kit.config.json' with { type: 'json' };
 
 export const config = kit.createConfig(appConfig);
@@ -91,6 +91,6 @@ export const LZString = {
   decompressFromEncodedURIComponent: kit.decompress,
 };
 
-export { ShareClient } from '../vendor/fragment-kit-v0.5.0/src/index.js';
+export { ShareClient } from '../vendor/fragment-kit-v0.12.0/src/index.js';
 
-export const loadExecutionSDK = () => import('../vendor/fragment-kit-v0.5.0/vendor/hashbin-sdk-v0.4.0.mjs?execution');
+export const loadExecutionSDK = () => import('../vendor/fragment-kit-v0.12.0/vendor/hashbin-sdk-v0.4.0.mjs?execution');

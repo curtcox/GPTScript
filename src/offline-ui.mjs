@@ -1,4 +1,4 @@
-import { OfflineClient } from '../vendor/fragment-kit-v0.5.0/src/index.js';
+import { OfflineClient } from '../vendor/fragment-kit-v0.12.0/src/index.js';
 
 const status = document.getElementById('offline-status');
 const action = document.getElementById('offline-action');

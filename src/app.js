@@ -1,5 +1,5 @@
 import { mountGPTScriptAi } from './ai.mjs';
-import { handleAiCallback } from '../vendor/fragment-kit-v0.5.0/src/ai/index.js';
+import { handleAiCallback } from '../vendor/fragment-kit-v0.12.0/src/ai/index.js';
 
 let aiCallback = false;
 let aiCallbackError;
@@ -15,7 +15,10 @@ import {
   createQrDialog,
   openLibrary,
   createLibraryPanel,
-} from '../vendor/fragment-kit-v0.5.0/src/index.js';
+  showFailure,
+  recordStep,
+} from '../vendor/fragment-kit-v0.12.0/src/index.js';
+import { mountPhoneToolbar } from './phone-toolbar.js';
 import GPTScriptDrafts from './editor-drafts.mjs';
 import {
   config,
@@ -41,6 +44,8 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
   const $ = id => document.getElementById(id);
   let navigationError = null;
   const status = text => { $('status').textContent = navigationError ?? text; };
+  // For errors that may be a defect. The script's own errors, and what to do about them, stay plain.
+  const fail = (error, doing, options) => showFailure($('status'), error, { doing, ...options });
   const storage = kind => { try { return window[kind]; } catch { return undefined; } };
   const local = storage('localStorage');
 
@@ -360,21 +365,24 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
 
     activeSession = runtime.isChat ? runtime : null;
     output.setChatActive(runtime.isChat, true);
+    const started = performance.now();
 
     try {
-      const start = performance.now();
       const result = await runtime.run(controller.signal);
-      const elapsed = ((performance.now() - start) / 1000).toFixed(2);
+      const elapsed = ((performance.now() - started) / 1000).toFixed(2);
+      recordStep('ran the script', { finished: true, steps: result.steps || 1, ms: Math.round(performance.now() - started) });
       state('done');
       status(runtime.isChat ? `Chat ready (${elapsed} s)` : `Finished in ${elapsed} s (${result.steps || 1} step${result.steps === 1 ? '' : 's'})`);
     } catch (err) {
       if (controller.signal.aborted) {
         state('idle');
         status('Stopped');
+        recordStep('stopped the script');
         output.appendEvent({ type: 'note', text: 'Execution stopped.' });
       } else {
         state('error');
-        status(err.message);
+        recordStep('ran the script', { finished: false, ms: Math.round(performance.now() - started) });
+        fail(err, 'Running the script', { instructions: true });
         const needsModel = /No LLM model|Review and allow|Connect |API key|consent/i.test(err.message);
         output.appendEvent({ type: 'error', message: err.message, offerSettings: needsModel });
       }
@@ -396,6 +404,7 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
     try {
       await activeSession.sendChat(text, controller.signal);
       state('done');
+      recordStep('chatted with the script', { finished: true });
       status('Chat ready');
     } catch (err) {
       if (controller.signal.aborted) {
@@ -403,7 +412,8 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
         status('Stopped');
       } else {
         state('error');
-        status(err.message);
+        recordStep('chatted with the script', { finished: false });
+        fail(err, 'Chatting with the script', { instructions: true });
         output.appendEvent({ type: 'error', message: err.message, offerSettings: true });
       }
     } finally {
@@ -516,9 +526,12 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
       const blob = await GPTScriptExport.svgToPng(output.graphSvg);
       GPTScriptExport.download(blob, 'tool-graph.png', 'image/png');
     } catch (err) {
-      $('download-status').textContent = 'PNG export failed: ' + err.message;
+      showFailure($('download-status'), err, { doing: 'Exporting the graph as PNG' });
     }
   };
+  for (const format of ['source', 'trace', 'svg', 'png', 'files']) {
+    $('download-' + format).addEventListener('click', () => recordStep('downloaded', { format }));
+  }
   $('download-files').onclick = () => GPTScriptExport.download(JSON.stringify(activeFiles, null, 2), 'workspace-files.json', 'application/json');
 
   // Fragment Kit Share, QR, HashBin, Local Library, and Drafts
@@ -577,7 +590,7 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
       const parsed = GPTScriptParser.parseGPTScript(doc.src);
       return parsed.entry?.name || doc.src;
     },
-  }).catch(err => { status(err.message); return null; });
+  }).catch(err => { fail(err, 'Opening the library'); return null; });
 
   if (library) {
     libraryPanel = createLibraryPanel({
@@ -688,6 +701,7 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
     state('idle');
     try {
       const parsed = urlState.parse(location.href);
+      recordStep('opened a script', { from: parsed.kind });
       runSuppressed = new URL(location.href).searchParams.get('run') === '0';
       if (parsed?.kind === 'publish') {
         const result = await panel.published(location.hash);
@@ -707,8 +721,10 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
       }
       if (parsed?.kind === 'cid') {
         await panel.load(parsed.cid);
-        if (ownRevision === navigationRevision && panel.status.textContent !== 'Loaded from HashBin.') {
-          navigationError = panel.status.textContent;
+        // The panel offers the report beside its own message; the first node is the message alone.
+        const message = panel.status.firstChild?.textContent ?? '';
+        if (ownRevision === navigationRevision && message !== 'Loaded from HashBin.') {
+          navigationError = message;
           state('error');
           status(navigationError);
         }
@@ -719,7 +735,7 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
       if (ownRevision === navigationRevision) {
         navigationError = error.message;
         state('error');
-        status(error.message);
+        fail(error, 'Opening the link');
       }
     } finally {
       document.body.dataset.ready = 'true';
@@ -736,6 +752,9 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
   window.addEventListener('hashchange', navigate);
   window.addEventListener('popstate', navigate);
 
+  // The view tabs do this too, so the button waits in More and the header stays one row in wider fonts.
+  shell.drawer.body.querySelector('#fk-chrome-toggle').after($('hide-editor'));
+  mountPhoneToolbar({ header: shell.header, toolbar: document.querySelector('.toolbar'), menu: shell.drawer.body, keep: '.fk-tabs, #run, #stop' });
   await openURL();
 
   globalThis.GPTScriptOnline = {

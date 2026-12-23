@@ -29,8 +29,8 @@ test('document adapter normalizes envelope, sanitizes files, and roundtrips #v1 
   assert.throws(() => type.normalize({ src: 'hi', gptscript: { files: { '../evil.txt': 'x' } } }), /traverse/);
 });
 
-test('vendored Fragment Kit v0.5.0 HashBin SDK matches upstream SRI hash', () => {
-  const sdkPath = path.resolve(__dirname, '../vendor/fragment-kit-v0.5.0/vendor/hashbin-sdk-v0.4.0.mjs');
+test('vendored Fragment Kit v0.12.0 HashBin SDK matches upstream SRI hash', () => {
+  const sdkPath = path.resolve(__dirname, '../vendor/fragment-kit-v0.12.0/vendor/hashbin-sdk-v0.4.0.mjs');
   const bytes = fs.readFileSync(sdkPath);
   const sri = 'sha384-' + crypto.createHash('sha384').update(bytes).digest('base64');
   assert.equal(sri, 'sha384-zzmaXw5svWRp0YF//G5ytyeqEowixccM/hHVDth46FnGrIlPS7fPki5vbhv+bWCr');

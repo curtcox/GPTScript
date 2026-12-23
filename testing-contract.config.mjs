@@ -16,7 +16,7 @@ export default {
   example: 'hello-world',
   cachePrefix: manifest.version,
   offlineAsset: 'src/app.css',
-  kitURL: './vendor/fragment-kit-v0.5.0/src/index.js',
+  kitURL: './vendor/fragment-kit-v0.12.0/src/index.js',
   getSource: page => page.evaluate(() => GPTScriptOnline.editor.getValue()),
   getDocument: page => page.evaluate(() => GPTScriptOnline.snapshot()),
   edit: (page, src) => page.evaluate(val => GPTScriptOnline.editor.setValue(val, -1), src),

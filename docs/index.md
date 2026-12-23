@@ -12,6 +12,7 @@ Write, visualize, execute, and share [GPTScript](https://docs.gptscript.ai/) (`.
 - [GPTScript in the Browser](gptscript-in-browser.md) — supported directives, virtual workspace `sys.*` tools, `#!node`/`#!js` opaque sandbox, and CLI differences.
 - [Tool Calling & Models](tool-calling-and-models.md) — connecting OpenAI, Anthropic, Gemini, OpenRouter, local Ollama/LM Studio, browser `wllama`, or Paste Handoff.
 - [Sharing, HashBin & Local Library](sharing-and-hashbin.md) — URL fragments, QR codes, HashBin CIDs, drafts, and revision history.
+- [Report a Problem](problem-reports.md) — what a report holds, who reads it, and that nothing is sent until you choose to send it.
 
 ## External References
 

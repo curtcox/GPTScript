@@ -1,6 +1,6 @@
 # Sharing, HashBin & Local Library
 
-GPTScript Online uses [Fragment Kit v0.5.0](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments) so complete scripts—including source, input arguments, virtual workspace files, and max-step settings—travel inside client-side URL fragments.
+GPTScript Online uses [Fragment Kit v0.12.0](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments) so complete scripts—including source, input arguments, virtual workspace files, and max-step settings—travel inside client-side URL fragments.
 
 ## URL Formats
 

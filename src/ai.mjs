@@ -1,5 +1,5 @@
-import { createAi, createAskPanel, createAiSettings, createCompareModels } from '../vendor/fragment-kit-v0.5.0/src/ai/index.js';
-import { createDialog, createStorage, element } from '../vendor/fragment-kit-v0.5.0/src/index.js';
+import { createAi, createAskPanel, createAiSettings, createCompareModels } from '../vendor/fragment-kit-v0.12.0/src/ai/index.js';
+import { createDialog, createStorage, element } from '../vendor/fragment-kit-v0.12.0/src/index.js';
 
 export function createGPTScriptCheck() {
   return async ({ document: doc, expected }) => {
