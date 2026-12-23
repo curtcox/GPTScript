@@ -326,6 +326,7 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
 
   async function runScript() {
     navigationError = null;
+    scheduler.cancel(); // This analyses the script itself; a pending pass would replace the run's status.
     stopRun();
     persist();
     const parsed = analyzeCurrent();
