@@ -40,3 +40,14 @@ test('renders friendly empty state SVG when script is empty', () => {
   assert.equal(result.nodeCount, 0);
   assert.ok(result.svg.includes('Write a GPTScript'));
 });
+
+test('Global Tools are checked and drawn like the other tools a script names', () => {
+  const parsed = Parser.parseGPTScript('Global Tools: helper as h, missing, sys.read\nAsk.\n---\nName: helper\nHelp.');
+  assert.deepEqual(parsed.diagnostics.map(({ severity, line, message }) => [severity, line, message]),
+    [['error', 1, 'Tool "missing" is not defined in this script.']]);
+  assert.deepEqual(Graph.buildGraphModel(parsed).edges.map(({ from, to, kind, label }) => [from, to, kind, label]), [
+    ['local:0', 'local:1', 'global-tool', 'as h'],
+    ['local:0', 'local:missing', 'global-tool', 'global'],
+    ['local:0', 'sys:sys.read', 'global-tool', 'global'],
+  ]);
+});

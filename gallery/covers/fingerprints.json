@@ -1,8 +1,8 @@
 {
   "dependencies": {
     "src/examples.js": "f8380313de5c7fe256f5e3305a5121505a5c267f8b28e26b7dde738242d437ea",
-    "src/gptscript-language.js": "f87886c1126914ba94bf6ce478b599dbebd360c3622579be94c7bc76b9830d2a",
-    "src/gptscript-parser.js": "086700d8b7f24f91634c77f442f8c421818a06f660234b49a6817719eefac09e",
+    "src/gptscript-language.js": "59445fe22fe173f4244de9b69fdf3c8c4275c69a9123f62f975befa2daa437a4",
+    "src/gptscript-parser.js": "74b44d0aea4148d08880f3bd779b5130930f8c17bf3628e787b6537b83f4e8d9",
     "src/gptscript-graph.js": "9bf826d70fc64ddbdab2b5c78b9095ce60e2a6d9cd3d2500a75dead1b8803384",
     "scripts/render-previews.mjs": "3d8482f0664e883c36957a4e64c80cc345eebdd0855ac583144ee15958ff4190",
     "gallery/previews/hello-world.svg": "2dc701ecbc8601fbb9d66f9d16b4ff46341156b3dfb578ed88eab8f9015222c3",

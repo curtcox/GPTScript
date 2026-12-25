@@ -248,7 +248,7 @@
       entry: tools[0],
       byName,
       globalModelName: tools.find(tool => tool.globalModelName)?.globalModelName ?? '',
-      globalTools: tools.flatMap(tool => tool.globalTools),
+      globalTools: tools.flatMap(tool => Language.relatedRefs(tool, 'global')),
       diagnostics,
       ok: !diagnostics.some(({ severity }) => severity === 'error'),
     };

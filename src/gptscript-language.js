@@ -13,13 +13,14 @@
    * expects: what to tell someone whose value does not fit.
    * relation: set when its tools are linked to the declaring tool.
    *   kind: the graph's edge kind; label: the edge's text;
-   *   gives: callable (the tool may call them), shared (tools it calls may) or context (they run before it). */
+   *   gives: callable (the tool may call them), shared (tools it calls may), global (every
+   *   tool may) or context (they run before it). */
   const DIRECTIVES = [
     { field: 'name', label: 'Name', value: 'text', default: '' },
     { field: 'description', label: 'Description', value: 'text', default: '' },
     { field: 'tools', label: 'Tools', aliases: ['Tool'], value: 'list', relation: { kind: 'tool', gives: 'callable', label: '' } },
     { field: 'shareTools', label: 'Share Tools', aliases: ['Share Tool'], value: 'list', relation: { kind: 'share-tool', gives: 'shared', label: 'share' } },
-    { field: 'globalTools', label: 'Global Tools', aliases: ['Global Tool'], value: 'list' },
+    { field: 'globalTools', label: 'Global Tools', aliases: ['Global Tool'], value: 'list', relation: { kind: 'global-tool', gives: 'global', label: 'global' } },
     { field: 'agents', label: 'Agents', aliases: ['Agent'], value: 'list', relation: { kind: 'agent', gives: 'callable', label: '' } },
     { field: 'context', label: 'Context', value: 'list', relation: { kind: 'context', gives: 'context', label: 'context' } },
     { field: 'shareContext', label: 'Share Context', value: 'list', relation: { kind: 'share-context', gives: 'context', label: 'context' } },
