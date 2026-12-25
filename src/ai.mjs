@@ -20,7 +20,7 @@ export function createGPTScriptCheck() {
 
 export async function mountGPTScriptAi({ config, type, urlState, getSnapshot, getFingerprint, onApply, container, status, onModelsChanged }) {
   type.ai = {
-    describe: 'GPTScript Online document: src is a .gpt script (preamble directives like Name, Description, Tools, Context, Param, Chat, JSON Response, Temperature, separated by --- for multiple tools); gptscript.input is starter input/args; gptscript.files maps workspace filenames to text; gptscript.maxSteps is an integer 1..50. Preserve unrelated tools and settings. Scripts execute only after an explicit Run click.',
+    describe: `GPTScript Online document: src is a .gpt script (preamble directives ${globalThis.GPTScriptLanguage.DIRECTIVES.map(directive => directive.label).join(', ')}; tools are separated by ---); gptscript.input is starter input/args; gptscript.files maps workspace filenames to text; gptscript.maxSteps is an integer 1..50. Preserve unrelated tools and settings. Scripts execute only after an explicit Run click.`,
     paths: ['/src', '/gptscript/input'],
     validate: doc => {
       const parsed = globalThis.GPTScriptParser.parseGPTScript(doc.src);

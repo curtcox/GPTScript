@@ -323,7 +323,7 @@
       if (event.type === 'tool-output') {
         this.traceLog.push(`## ${event.tool} (${event.kind})\n${event.output}`);
         const card = el('article', { class: 'trace-card trace-answer' },
-          el('div', { class: 'trace-head', text: `${event.tool} · #!${event.kind === 'echo' ? 'sys.echo' : 'node'}` }),
+          el('div', { class: 'trace-head', text: `${event.tool} · ${globalThis.GPTScriptLanguage.shebangLabel(event.kind)}` }),
           el('pre', { class: 'trace-pre', text: event.output || '(no output)' }),
           event.stderr ? el('pre', { class: 'trace-pre trace-stderr', text: event.stderr }) : null
         );

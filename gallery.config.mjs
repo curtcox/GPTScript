@@ -19,6 +19,7 @@ export default {
   output: 'gallery/covers',
   dependencies: [
     'src/examples.js',
+    'src/gptscript-language.js',
     'src/gptscript-parser.js',
     'src/gptscript-graph.js',
     'scripts/render-previews.mjs',

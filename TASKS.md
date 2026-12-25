@@ -19,12 +19,16 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
   The app has pinned Fragment Kit v0.12.1 since 2026-12-23 (d8689b4), past v0.8.1. The vendor/fragment-kit-v0.5.0 folder is unused, matches its own manifest, and waits for the owner's word to delete it.
 - [ ] Audit against PRINCIPLES.md and declare the deviations in AGENTS.md, as the fleet audit of 2026-12-09 did for the other apps ^principles-audit
   - [ ] Fix the DRY and module-barrier findings of the 2026-12-20 architecture review ^dry-fixes
-    - [ ] One declarative GPTScript language spec module that every other copy reads ^lang-spec
-      - [/] Directive table (name, aliases, value type, default, validator) feeding the parser defaults, list/boolean handling, Ace highlighting, autocomplete and the Ask AI description ^lang-directives who:claude
-      - [/] sys.* tool table (params, argument aliases, handler, browser support) replacing the parser's two sets and the workspace if-chain ^lang-sys-tools who:claude
-      - [/] Tool-reference relations (tools, context, share tools, share context, agents) named once, used by parser, runtime and graph ^lang-relations who:claude
-    - [ ] One source for document limits: max-steps range and default, the 64-file cap, a single path sanitizer, sample documents built through type.normalize ^doc-limits
-    - [ ] Generate src/examples.js from examples/*.gpt instead of keeping two hand-written copies ^examples-generated
+    - [x] One declarative GPTScript language spec module that every other copy reads ^lang-spec done:2026-12-24
+      - [x] Directive table (name, aliases, value type, default, validator) feeding the parser defaults, list/boolean handling, Ace highlighting, autocomplete and the Ask AI description ^lang-directives who:claude done:2026-12-24
+        src/gptscript-language.js DIRECTIVES; parser, Ace mode, completions and Ask AI read it. 12,000 random scripts parse and draw as before (compared with the previous parser).
+      - [x] sys.* tool table (params, argument aliases, handler, browser support) replacing the parser's two sets and the workspace if-chain ^lang-sys-tools who:claude done:2026-12-24
+        src/gptscript-language.js SYS_TOOLS holds params, aliases, defaults and the browser handler; a model is now told sys.echo takes text.
+      - [x] Tool-reference relations (tools, context, share tools, share context, agents) named once, used by parser, runtime and graph ^lang-relations who:claude done:2026-12-24
+        Relations are fields of DIRECTIVES; the parser, runtime and graph loop over RELATIONS.
+      tests/language.test.js
+    - [/] One source for document limits: max-steps range and default, the 64-file cap, a single path sanitizer, sample documents built through type.normalize ^doc-limits who:claude
+    - [/] Generate src/examples.js from examples/*.gpt instead of keeping two hand-written copies ^examples-generated who:claude
     - [ ] Replace app.js's six cancel-and-apply sequences and loose state flags with one document-transition function; do it with or after the Fragment Kit v0.8.1 move ^doc-transition
       Should wait on ^kit-0.8.1, but after: can't name it: tasklines rejects dots in task names, so this note stands in for the dependency.
     - [ ] Typed error codes and load results in place of matching on message text (app.js needsModel regex, the 'Loaded from HashBin.' status comparison) ^typed-errors
@@ -36,6 +40,7 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
   - [ ] Lint rule forbidding control flow on display text: comparisons with textContent and regex tests of error messages ^check-text-control after:tooling-survey
   - [ ] Module-boundary rules: engines never import app or UI code, and only fragment-config imports the vendored kit ^check-boundaries after:tooling-survey
   - [ ] Run the new checks in CI and before release through npm run check, and document them in AGENTS.md Maintenance & Verification ^check-ci after:check-duplication,check-lint,check-text-control,check-boundaries
+- [ ] Global Tools references are not checked by the parser or drawn in the graph, though the runtime offers them: give the directive a relation ^global-tools-relation
 
 ## Diagnostics
 

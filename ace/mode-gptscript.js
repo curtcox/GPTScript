@@ -3,6 +3,13 @@ ace.define('ace/mode/gptscript_highlight_rules', ['require', 'exports', 'module'
   var oop = require('../lib/oop');
   var TextHighlightRules = require('./text_highlight_rules').TextHighlightRules;
 
+  // Read when the editor first uses this mode, after src/gptscript-language.js has loaded.
+  var Language = globalThis.GPTScriptLanguage;
+  var directive = function() {
+    var names = Array.prototype.map.call(arguments, Language.directivePattern).join('|');
+    return '^((?:' + names + '))(\\s*:\\s*)';
+  };
+
   var GPTScriptHighlightRules = function() {
     this.$rules = {
       start: [
@@ -11,32 +18,32 @@ ace.define('ace/mode/gptscript_highlight_rules', ['require', 'exports', 'module'
         { token: 'comment.line.number-sign', regex: '^\\s*#.*$' },
         {
           token: ['keyword.control.directive', 'punctuation.separator', 'variable.parameter', 'punctuation.separator', 'string.unquoted'],
-          regex: '^((?:param|parameter|arg|args))(\\s*:\\s*)([A-Za-z_][A-Za-z0-9_-]*)(\\s*:\\s*)(.*)$',
+          regex: directive('pairs') + '(' + Language.PARAM_NAME + ')(\\s*:\\s*)(.*)$',
           caseInsensitive: true
         },
         {
           token: ['keyword.control.directive', 'punctuation.separator', 'constant.language.boolean'],
-          regex: '^((?:json\\s*response|chat|internal\\s*prompt|cache))(\\s*:\\s*)(true|false)\\s*$',
+          regex: directive('boolean') + '(true|false)\\s*$',
           caseInsensitive: true
         },
         {
           token: ['keyword.control.directive', 'punctuation.separator', 'constant.numeric'],
-          regex: '^((?:temperature|max\\s*tokens))(\\s*:\\s*)([0-9]+(?:\\.[0-9]+)?)\\s*$',
+          regex: directive('number') + '([0-9]+(?:\\.[0-9]+)?)\\s*$',
           caseInsensitive: true
         },
         {
           token: ['keyword.control.directive', 'punctuation.separator', 'support.function'],
-          regex: '^((?:tools?|context|share\\s*tools?|share\\s*context|export|export\\s*context|credentials?|share\\s*credentials?))(\\s*:\\s*)(.*)$',
+          regex: directive('list') + '(.*)$',
           caseInsensitive: true
         },
         {
           token: ['keyword.control.directive', 'punctuation.separator', 'entity.name.function'],
-          regex: '^((?:name|description|model\\s*name|global\\s*model\\s*name|model\\s*provider|global\\s*tools?|type|metadata|agents?))(\\s*:\\s*)(.*)$',
+          regex: directive('text', 'pairs') + '(.*)$',
           caseInsensitive: true
         },
-        { token: 'variable.other.interpolation', regex: '\\$\\{[A-Za-z_][A-Za-z0-9_-]*\\}' },
-        { token: 'variable.other.interpolation', regex: '\\$[A-Za-z_][A-Za-z0-9_-]*' },
-        { token: 'support.constant.sys', regex: '\\bsys\\.[a-z0-9_.]+' }
+        { token: 'variable.other.interpolation', regex: '\\$\\{' + Language.PARAM_NAME + '\\}' },
+        { token: 'variable.other.interpolation', regex: '\\$' + Language.PARAM_NAME },
+        { token: 'support.constant.sys', regex: '\\b' + Language.SYS_NAME }
       ]
     };
   };

@@ -1,57 +1,7 @@
 /* GPTScript (.gpt) parser, static analyzer, input parser, and CLI exporter.
  * Pure JS, zero dependencies. Works in browsers (global GPTScriptParser) and Node (CommonJS). */
 (() => {
-  const BUILT_IN_TOOL_SET = new Set([
-    'sys.read', 'sys.write', 'sys.ls', 'sys.remove', 'sys.find', 'sys.stat',
-    'sys.time.now', 'sys.http.html2text', 'sys.prompt', 'sys.echo',
-    'sys.exec', 'sys.download', 'sys.abort', 'sys.getenv', 'sys.chat.current', 'sys.chat.finish',
-  ]);
-  const BROWSER_SUPPORTED_SYS = new Set([
-    'sys.read', 'sys.write', 'sys.ls', 'sys.remove', 'sys.find', 'sys.stat',
-    'sys.time.now', 'sys.http.html2text', 'sys.prompt', 'sys.echo',
-  ]);
-
-  const DIRECTIVE_MAP = {
-    name: 'name',
-    description: 'description',
-    tool: 'tools',
-    tools: 'tools',
-    globaltool: 'globalTools',
-    globaltools: 'globalTools',
-    context: 'context',
-    sharetool: 'shareTools',
-    sharetools: 'shareTools',
-    sharecontext: 'shareContext',
-    agent: 'agents',
-    agents: 'agents',
-    param: 'param',
-    parameter: 'param',
-    arg: 'param',
-    args: 'param',
-    model: 'modelName',
-    modelname: 'modelName',
-    globalmodel: 'globalModelName',
-    globalmodelname: 'globalModelName',
-    modelprovider: 'modelProvider',
-    temperature: 'temperature',
-    maxtokens: 'maxTokens',
-    jsonresponse: 'jsonResponse',
-    chat: 'chat',
-    internalprompt: 'internalPrompt',
-    cache: 'cache',
-    type: 'type',
-    metadata: 'metadata',
-    export: 'export',
-    exportcontext: 'exportContext',
-    credential: 'credentials',
-    credentials: 'credentials',
-    sharecredential: 'shareCredentials',
-    sharecredentials: 'shareCredentials',
-  };
-
-  function normalizeDirectiveKey(raw) {
-    return raw.toLowerCase().replace(/[\s_-]+/g, '');
-  }
+  const Language = typeof module !== 'undefined' && module.exports ? require('./gptscript-language.js') : globalThis.GPTScriptLanguage;
 
   function splitList(value) {
     return value
@@ -60,13 +10,15 @@
       .filter(Boolean);
   }
 
+  const SYS_REF = new RegExp(`^${Language.SYS_NAME}$`, 'i');
+
   function parseToolRef(raw) {
     const cleaned = raw.trim();
     const aliasMatch = cleaned.match(/^(.+?)\s+as\s+([A-Za-z0-9_.-]+)$/i);
     const target = (aliasMatch ? aliasMatch[1] : cleaned).trim();
     const alias = aliasMatch ? aliasMatch[2].trim() : null;
     const isExternal = /^(?:https?:\/\/|github\.com\/|\.\.?\/|\/)/i.test(target) || target.includes('/');
-    const isSys = /^sys\.[a-z0-9_.]+$/i.test(target);
+    const isSys = SYS_REF.test(target);
     return {
       raw: cleaned,
       target,
@@ -78,19 +30,13 @@
   function classifyShebang(firstLine) {
     if (!firstLine || !firstLine.startsWith('#!')) return { kind: 'prompt', interpreter: null };
     const spec = firstLine.slice(2).trim();
-    if (/^sys\.echo\b/i.test(spec)) return { kind: 'echo', interpreter: spec };
-    if (/^(?:\/usr\/bin\/env\s+)?(?:node|js|javascript)\b/i.test(spec) || /^\/.*\/node\b/i.test(spec)) {
-      return { kind: 'js', interpreter: spec };
-    }
+    const shebang = Language.SHEBANGS.find(({ match }) => match.test(spec));
+    if (shebang) return { kind: shebang.kind, interpreter: spec };
     return { kind: 'unsupported', interpreter: spec };
   }
 
   function extractInterpolations(text) {
-    const names = new Set();
-    for (const match of text.matchAll(/\$\{([A-Za-z_][A-Za-z0-9_-]*)\}/g)) {
-      names.add(match[1]);
-    }
-    return [...names];
+    return [...new Set([...text.matchAll(Language.PLACEHOLDER)].map(match => match[1]))];
   }
 
   function parseBoolean(value) {
@@ -100,32 +46,31 @@
     return null;
   }
 
+  /** Puts a directive's value on the tool. Returns what is wrong with it, if anything. */
+  function setDirective(tool, { field, value, key, valid, expects }, text, { spelling, line }) {
+    if (value === 'list') {
+      tool[field].push(...splitList(text).map(item => ({ ...parseToolRef(item), line })));
+    } else if (value === 'pairs') {
+      const pair = text.match(new RegExp(`^(${key})\\s*:\\s*(.*)$`));
+      if (!pair) return expects;
+      tool[field][pair[1].trim()] = pair[2].trim();
+    } else if (value === 'number') {
+      const number = Number(text);
+      if (!text || !Number.isFinite(number) || !valid(number)) return expects;
+      tool[field] = number;
+    } else if (value === 'boolean') {
+      const bool = parseBoolean(text);
+      if (bool === null) return `${spelling} must be true or false.`;
+      tool[field] = bool;
+    } else {
+      tool[field] = text;
+    }
+    return undefined;
+  }
+
   function parseBlock(rawLines, startLine) {
     const tool = {
-      name: '',
-      description: '',
-      tools: [],
-      context: [],
-      shareTools: [],
-      shareContext: [],
-      globalTools: [],
-      agents: [],
-      export: [],
-      exportContext: [],
-      credentials: [],
-      shareCredentials: [],
-      params: {},
-      modelName: '',
-      globalModelName: '',
-      modelProvider: '',
-      temperature: null,
-      maxTokens: null,
-      jsonResponse: false,
-      chat: false,
-      internalPrompt: true,
-      cache: true,
-      type: 'tool',
-      metadata: {},
+      ...Language.directiveDefaults(),
       body: '',
       kind: 'prompt',
       interpreter: null,
@@ -161,70 +106,27 @@
       const match = line.match(/^([A-Za-z][A-Za-z0-9 _-]{0,36}):\s*(.*)$/);
       if (!match) break;
 
-      const normKey = normalizeDirectiveKey(match[1]);
-      const canonical = DIRECTIVE_MAP[normKey];
-      if (!canonical) {
+      const spelling = match[1].trim();
+      const directive = Language.findDirective(spelling);
+      if (!directive) {
         // If we haven't seen any directives yet and it looks like prose with a colon (e.g. "Note: hello"), treat as body.
         if (!seenDirective) break;
         // If after directives, check if key is short/directive-like vs prose
-        if (match[1].trim().split(/\s+/).length > 3) break;
+        if (spelling.split(/\s+/).length > 3) break;
         tool.diagnostics.push({
           line: lineNo,
           column: 0,
           severity: 'warning',
-          message: `Unrecognized directive "${match[1].trim()}".`,
+          message: `Unrecognized directive "${spelling}".`,
         });
         seenDirective = true;
         continue;
       }
 
       seenDirective = true;
-      const val = match[2].trim();
-      if (!tool.directiveLines[canonical]) tool.directiveLines[canonical] = lineNo;
-
-      if (canonical === 'param') {
-        const pm = val.match(/^([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$/);
-        if (!pm) {
-          tool.diagnostics.push({
-            line: lineNo,
-            column: 0,
-            severity: 'error',
-            message: 'Param directive must use "Param: name: description".',
-          });
-        } else {
-          tool.params[pm[1]] = pm[2].trim();
-        }
-      } else if (['tools', 'context', 'shareTools', 'shareContext', 'globalTools', 'agents', 'export', 'exportContext', 'credentials', 'shareCredentials'].includes(canonical)) {
-        for (const item of splitList(val)) {
-          tool[canonical].push({ ...parseToolRef(item), line: lineNo });
-        }
-      } else if (canonical === 'metadata') {
-        const mm = val.match(/^([^:]+):\s*(.*)$/);
-        if (mm) tool.metadata[mm[1].trim()] = mm[2].trim();
-      } else if (canonical === 'temperature') {
-        const num = Number(val);
-        if (!val || !Number.isFinite(num) || num < 0 || num > 2) {
-          tool.diagnostics.push({ line: lineNo, column: 0, severity: 'error', message: 'Temperature must be a number between 0 and 2.' });
-        } else {
-          tool.temperature = num;
-        }
-      } else if (canonical === 'maxTokens') {
-        const num = Number(val);
-        if (!val || !Number.isInteger(num) || num < 1) {
-          tool.diagnostics.push({ line: lineNo, column: 0, severity: 'error', message: 'Max Tokens must be a positive integer.' });
-        } else {
-          tool.maxTokens = num;
-        }
-      } else if (['jsonResponse', 'chat', 'internalPrompt', 'cache'].includes(canonical)) {
-        const bool = parseBoolean(val);
-        if (bool === null) {
-          tool.diagnostics.push({ line: lineNo, column: 0, severity: 'error', message: `${match[1].trim()} must be true or false.` });
-        } else {
-          tool[canonical] = bool;
-        }
-      } else {
-        tool[canonical] = val;
-      }
+      tool.directiveLines[directive.field] ??= lineNo;
+      const problem = setDirective(tool, directive, match[2].trim(), { spelling, line: lineNo });
+      if (problem) tool.diagnostics.push({ line: lineNo, column: 0, severity: 'error', message: problem });
     }
 
     // Skip blank lines between preamble and body
@@ -318,13 +220,7 @@
 
     // Validate references, bodies, interpolations, browser capabilities
     for (const tool of tools) {
-      const allRefs = [
-        ...tool.tools.map(r => ({ ...r, relation: 'tool' })),
-        ...tool.shareTools.map(r => ({ ...r, relation: 'shareTool' })),
-        ...tool.context.map(r => ({ ...r, relation: 'context' })),
-        ...tool.shareContext.map(r => ({ ...r, relation: 'shareContext' })),
-        ...tool.agents.map(r => ({ ...r, relation: 'agent' })),
-      ];
+      const allRefs = Language.RELATIONS.flatMap(({ field }) => tool[field]);
       for (const ref of allRefs) {
         if (ref.kind === 'local') {
           if (!byName.has(ref.target.toLowerCase())) {
@@ -336,15 +232,15 @@
             });
           }
         } else if (ref.kind === 'sys') {
-          const lower = ref.target.toLowerCase();
-          if (!BUILT_IN_TOOL_SET.has(lower)) {
+          const sysTool = Language.findSysTool(ref.target);
+          if (!sysTool) {
             diagnostics.push({
               line: ref.line || tool.startLine,
               column: 0,
               severity: 'warning',
               message: `Unknown system tool "${ref.target}".`,
             });
-          } else if (!BROWSER_SUPPORTED_SYS.has(lower)) {
+          } else if (!sysTool.run) {
             diagnostics.push({
               line: ref.line || tool.startLine,
               column: 0,
@@ -376,7 +272,7 @@
           line: tool.bodyStartLine,
           column: 0,
           severity: 'warning',
-          message: `Shebang "#!${tool.interpreter}" cannot execute in the browser. Supported shebangs: #!sys.echo, #!node, #!js.`,
+          message: `Shebang "#!${tool.interpreter}" cannot execute in the browser. Supported shebangs: ${Language.SHEBANGS.flatMap(shebang => shebang.names).join(', ')}.`,
         });
       }
 
@@ -429,7 +325,7 @@
       }
       if (visited.has(id)) return;
       visiting.add(id);
-      for (const ref of [...tool.context, ...tool.shareContext]) {
+      for (const ref of Language.relatedRefs(tool, 'context')) {
         if (ref.kind === 'local') {
           const target = byName.get(ref.target.toLowerCase());
           if (target) walkContext(target);
@@ -452,6 +348,11 @@
     };
   }
 
+  // The ways to pass a named argument: --name value, --name="quoted value", or a "name: value" line.
+  const FLAG_START = new RegExp(`^--${Language.PARAM_NAME}`);
+  const FLAG = new RegExp(String.raw`--(${Language.PARAM_NAME})(?:=|\s+)(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|(\S+))`, 'g');
+  const ARGUMENT_LINE = new RegExp(String.raw`^\s*(${Language.PARAM_NAME})\s*[:=]\s*(.+)\s*$`);
+
   function parseInputArgs(rawInput, paramNames = []) {
     const text = String(rawInput ?? '').trim();
     if (!text) return { args: {}, rawText: '', promptLines: [] };
@@ -470,11 +371,9 @@
     }
 
     // Check CLI-style --key value flags
-    if (/^--[A-Za-z_][A-Za-z0-9_-]*/.test(text)) {
+    if (FLAG_START.test(text)) {
       const args = {};
-      const tokenRe = /--([A-Za-z_][A-Za-z0-9_-]*)(?:=|\s+)(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|(\S+))/g;
-      let match;
-      while ((match = tokenRe.exec(text))) {
+      for (const match of text.matchAll(FLAG)) {
         args[match[1]] = (match[2] ?? match[3] ?? match[4] ?? '').replace(/\\"/g, '"').replace(/\\'/g, "'");
       }
       if (Object.keys(args).length) return { args, rawText: text, promptLines: [] };
@@ -489,7 +388,7 @@
       const lines = text.split('\n');
       let matchedAny = false;
       for (const line of lines) {
-        const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_-]*)\s*[:=]\s*(.+)\s*$/);
+        const m = line.match(ARGUMENT_LINE);
         if (m && paramNames.some(p => p.toLowerCase() === m[1].toLowerCase())) {
           const exact = paramNames.find(p => p.toLowerCase() === m[1].toLowerCase());
           args[exact] = m[2];
@@ -523,8 +422,6 @@
   }
 
   const GPTScriptParser = {
-    BUILT_IN_TOOL_SET,
-    BROWSER_SUPPORTED_SYS,
     parseGPTScript,
     parseInputArgs,
     formatCliCommand,

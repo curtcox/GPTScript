@@ -2,19 +2,19 @@
  * virtual workspace sys.* dispatch, opaque #!js runner hook, Chat: true sessions, and dry-run prompt assembly.
  * Pure JS, zero dependencies. Works in browsers (global GPTScriptRuntime) and Node (CommonJS). */
 (() => {
+  const Language = typeof module !== 'undefined' && module.exports ? require('./gptscript-language.js') : globalThis.GPTScriptLanguage;
   const Parser = typeof module !== 'undefined' && module.exports ? require('./gptscript-parser.js') : globalThis.GPTScriptParser;
   const Workspace = typeof module !== 'undefined' && module.exports ? require('./gptscript-workspace.js') : globalThis.GPTScriptWorkspace;
 
   function resolveToolRef(parsed, ref) {
     if (ref.kind === 'sys') {
-      const lower = ref.target.toLowerCase();
-      const spec = Workspace.BUILT_IN_SPECS[lower];
+      const spec = Language.findSysTool(ref.target);
       return {
         alias: ref.alias,
         kind: 'sys',
-        target: lower,
+        target: ref.target.toLowerCase(),
         description: spec?.description || `Built-in tool ${ref.target}`,
-        params: spec?.params || {},
+        params: Object.fromEntries(Object.entries(spec?.params || {}).map(([name, { description }]) => [name, description])),
       };
     }
     if (ref.kind === 'local') {
@@ -36,7 +36,7 @@
 
   function collectContextChain(parsed, tool, seen = new Set()) {
     const ordered = [];
-    for (const ref of [...(tool.context || []), ...(tool.shareContext || [])]) {
+    for (const ref of Language.relatedRefs(tool, 'context')) {
       const resolved = resolveToolRef(parsed, ref);
       if (resolved.kind !== 'local' || !resolved.tool) continue;
       if (seen.has(resolved.tool.index)) continue;
@@ -57,11 +57,10 @@
     };
     addRefs(parsed.globalTools);
     addRefs(inheritedShared);
-    addRefs(tool.tools);
-    addRefs(tool.agents);
+    addRefs(Language.relatedRefs(tool, 'callable'));
     // Also pull Share Tools from any Context tools attached to this tool
     for (const ctxTool of collectContextChain(parsed, tool)) {
-      addRefs(ctxTool.shareTools);
+      addRefs(Language.relatedRefs(ctxTool, 'shared'));
     }
     return [...map.values()];
   }
@@ -139,7 +138,7 @@
 
   function formatUserPrompt(tool, args, rawInput) {
     let body = Workspace.interpolateTemplate(tool.body || '', args);
-    const hasInterpolations = /\$\{[A-Za-z_][A-Za-z0-9_-]*\}/.test(tool.body || '');
+    const hasInterpolations = Parser.extractInterpolations(tool.body || '').length > 0;
     const entries = Object.entries(args || {});
     if (entries.length && !hasInterpolations) {
       const argLines = entries.map(([k, v]) => `${k}: ${v}`).join('\n');
@@ -264,7 +263,7 @@
         onEvent?.({ type: 'note', text: `Script specifies "${declaredModel}"; running with connected model "${model}".` });
       }
 
-      const nextShared = [...(inheritedShared || []), ...(tool.shareTools || [])];
+      const nextShared = [...(inheritedShared || []), ...Language.relatedRefs(tool, 'shared')];
 
       while (true) {
         if (signal?.aborted) throw signal.reason ?? new Error('Execution stopped.');

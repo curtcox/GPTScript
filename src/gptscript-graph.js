@@ -1,6 +1,8 @@
 /* Deterministic, XSS-safe SVG Tool Graph renderer for parsed GPTScript ASTs.
  * Pure JS, zero dependencies. Works in browsers (global GPTScriptGraph) and Node (CommonJS). */
 (() => {
+  const Language = typeof module !== 'undefined' && module.exports ? require('./gptscript-language.js') : globalThis.GPTScriptLanguage;
+
   function esc(text) {
     return String(text ?? '')
       .replace(/&/g, '&amp;')
@@ -38,15 +40,15 @@
       return { nodes: [], edges: [] };
     }
 
-    const byName = new Map();
+    const localId = tool => `local:${tool.index}`;
     for (const tool of parsed.tools) {
-      const id = `local:${tool.index}`;
+      const id = localId(tool);
       const badges = [];
       if (tool.index === 0) badges.push('Entry');
       if (tool.chat) badges.push('Chat');
       if (tool.jsonResponse) badges.push('JSON');
-      if (tool.kind === 'echo') badges.push('#!sys.echo');
-      else if (tool.kind === 'js') badges.push('#!node');
+      const shebang = Language.shebangLabel(tool.kind);
+      if (shebang) badges.push(shebang);
       else if (tool.kind === 'unsupported') badges.push('#!' + truncate(tool.interpreter || 'cli', 14));
       const paramCount = Object.keys(tool.params || {}).length;
       if (paramCount) badges.push(`${paramCount} param${paramCount === 1 ? '' : 's'}`);
@@ -61,7 +63,6 @@
         badges,
       };
       nodes.set(id, node);
-      if (tool.name) byName.set(tool.name.toLowerCase(), id);
     }
 
     function ensureExternalNode(ref) {
@@ -82,30 +83,17 @@
     }
 
     for (const tool of parsed.tools) {
-      const fromId = `local:${tool.index}`;
-      const groups = [
-        [tool.tools, 'tool'],
-        [tool.shareTools, 'share-tool'],
-        [tool.agents, 'agent'],
-        [tool.context, 'context'],
-        [tool.shareContext, 'share-context'],
-      ];
-      for (const [refs, edgeKind] of groups) {
-        for (const ref of refs) {
-          let toId;
-          if (ref.kind === 'local' && byName.has(ref.target.toLowerCase())) {
-            toId = byName.get(ref.target.toLowerCase());
-          } else {
-            toId = ensureExternalNode(ref);
-          }
-          const edgeLabel = ref.alias && ref.alias !== ref.target
-            ? `as ${ref.alias}`
-            : edgeKind === 'context' || edgeKind === 'share-context'
-              ? 'context'
-              : edgeKind === 'share-tool'
-                ? 'share'
-                : '';
-          edges.push({ from: fromId, to: toId, kind: edgeKind, label: edgeLabel });
+      const fromId = localId(tool);
+      for (const { field, kind, gives, label } of Language.RELATIONS) {
+        for (const ref of tool[field]) {
+          const target = ref.kind === 'local' ? parsed.byName.get(ref.target.toLowerCase()) : null;
+          edges.push({
+            from: fromId,
+            to: target ? localId(target) : ensureExternalNode(ref),
+            kind,
+            context: gives === 'context',
+            label: ref.alias && ref.alias !== ref.target ? `as ${ref.alias}` : label,
+          });
         }
       }
     }
@@ -194,10 +182,9 @@
       const from = pos.get(edge.from);
       const to = pos.get(edge.to);
       if (!from || !to) continue;
-      const isCtx = edge.kind === 'context' || edge.kind === 'share-context';
-      const stroke = isCtx ? '#157f6e' : '#4a5a7a';
-      const dash = isCtx ? ' stroke-dasharray="5 4"' : '';
-      const marker = isCtx ? 'url(#gpt-arrow-ctx)' : 'url(#gpt-arrow)';
+      const stroke = edge.context ? '#157f6e' : '#4a5a7a';
+      const dash = edge.context ? ' stroke-dasharray="5 4"' : '';
+      const marker = edge.context ? 'url(#gpt-arrow-ctx)' : 'url(#gpt-arrow)';
 
       let pathD, labelX, labelY;
       if (from.node.id === to.node.id) {

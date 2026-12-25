@@ -1,52 +1,11 @@
 /* Virtual in-memory workspace and built-in GPTScript sys.* tools for browser execution.
  * Pure JS, zero dependencies. Works in browsers (global GPTScriptWorkspace) and Node (CommonJS). */
 (() => {
+  const Language = typeof module !== 'undefined' && module.exports ? require('./gptscript-language.js') : globalThis.GPTScriptLanguage;
+
   const MAX_FILES = 64;
   const MAX_FILE_BYTES = 512 * 1024;
   const MAX_HTTP_BYTES = 512 * 1024;
-
-  const BUILT_IN_SPECS = {
-    'sys.read': {
-      description: 'Reads the contents of a file from the virtual workspace.',
-      params: { filename: 'Relative path of the file to read.' },
-    },
-    'sys.write': {
-      description: 'Writes UTF-8 text content to a file in the virtual workspace.',
-      params: { filename: 'Relative path of the file to write.', content: 'Full text content to write.' },
-    },
-    'sys.ls': {
-      description: 'Lists files in the virtual workspace or a directory prefix.',
-      params: { dir: 'Optional directory prefix (leave empty for workspace root).' },
-    },
-    'sys.remove': {
-      description: 'Removes a file from the virtual workspace.',
-      params: { filename: 'Relative path of the file to delete.' },
-    },
-    'sys.find': {
-      description: 'Finds files in the virtual workspace matching a glob or substring pattern.',
-      params: { pattern: 'Glob (e.g. *.md) or substring pattern to match.', dir: 'Optional directory prefix.' },
-    },
-    'sys.stat': {
-      description: 'Returns byte size and line count metadata for a workspace file.',
-      params: { filename: 'Relative path of the file to inspect.' },
-    },
-    'sys.time.now': {
-      description: 'Returns the current date and time in ISO-8601 UTC format.',
-      params: {},
-    },
-    'sys.http.html2text': {
-      description: 'Fetches an HTTPS URL and converts HTML content into readable plain text (subject to browser CORS).',
-      params: { url: 'The https:// URL to fetch.' },
-    },
-    'sys.prompt': {
-      description: 'Prompts the user for interactive input and returns their response.',
-      params: { message: 'Question or prompt shown to the user.' },
-    },
-    'sys.echo': {
-      description: 'Returns text directly.',
-      params: {},
-    },
-  };
 
   function sanitizePath(raw) {
     if (typeof raw !== 'string') throw new Error('File path must be a string.');
@@ -88,7 +47,7 @@
   function interpolateTemplate(template, args = {}) {
     const lowerMap = new Map();
     for (const [k, v] of Object.entries(args || {})) lowerMap.set(k.toLowerCase(), String(v ?? ''));
-    return String(template ?? '').replace(/\$\{([A-Za-z_][A-Za-z0-9_-]*)\}/g, (full, name) => {
+    return String(template ?? '').replace(Language.PLACEHOLDER, (full, name) => {
       if (Object.hasOwn(args, name)) return String(args[name] ?? '');
       if (lowerMap.has(name.toLowerCase())) return lowerMap.get(name.toLowerCase());
       return '';
@@ -188,10 +147,9 @@
       return /html/i.test(contentType) || /<html|<body|<p\b/i.test(bounded) ? htmlToText(bounded) : bounded.trim();
     }
 
-    async function promptUser(args, signal) {
-      const message = String(args?.message ?? args?.prompt ?? 'Input requested by script:');
+    async function promptUser({ message }, signal) {
       if (promptQueue.length) return promptQueue.shift();
-      if (onPrompt) return String(await onPrompt({ message, args, signal }));
+      if (onPrompt) return String(await onPrompt({ message, signal }));
       throw new Error(`sys.prompt requested input ("${message}"), but no interactive handler or input lines were provided.`);
     }
 
@@ -202,19 +160,12 @@
       }
     }
 
+    const host = { read, write, ls, remove, find, stat, httpHtml2Text, promptUser, now: options.now || (() => new Date()) };
+
     async function callSysTool(name, args = {}, { signal } = {}) {
-      const lower = String(name ?? '').toLowerCase();
-      if (lower === 'sys.read') return read(args.filename ?? args.path ?? args.file ?? '');
-      if (lower === 'sys.write') return write(args.filename ?? args.path ?? args.file ?? '', args.content ?? args.text ?? '');
-      if (lower === 'sys.ls') return ls(args.dir ?? args.path ?? '');
-      if (lower === 'sys.remove') return remove(args.filename ?? args.path ?? args.file ?? '');
-      if (lower === 'sys.find') return find(args.pattern ?? args.glob ?? '*', args.dir ?? args.path ?? '');
-      if (lower === 'sys.stat') return stat(args.filename ?? args.path ?? args.file ?? '');
-      if (lower === 'sys.time.now') return (options.now ? options.now() : new Date()).toISOString();
-      if (lower === 'sys.http.html2text') return httpHtml2Text(args.url ?? args.uri ?? '', signal);
-      if (lower === 'sys.prompt') return promptUser(args, signal);
-      if (lower === 'sys.echo') return String(args.text ?? args.message ?? '');
-      throw new Error(`"${name}" requires the local GPTScript CLI and is not available in the browser sandbox.`);
+      const tool = Language.findSysTool(name);
+      if (!tool?.run) throw new Error(`"${name}" requires the local GPTScript CLI and is not available in the browser sandbox.`);
+      return tool.run(host, Language.sysToolArgs(tool, args), { signal });
     }
 
     return {
@@ -231,7 +182,6 @@
   }
 
   const GPTScriptWorkspace = {
-    BUILT_IN_SPECS,
     sanitizePath,
     htmlToText,
     interpolateTemplate,

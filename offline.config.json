@@ -29,6 +29,7 @@
     "src/gallery.js",
     "src/gptscript-graph.js",
     "src/gptscript-js-worker.js",
+    "src/gptscript-language.js",
     "src/gptscript-parser.js",
     "src/gptscript-runtime.js",
     "src/gptscript-sandbox.js",

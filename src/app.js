@@ -101,12 +101,8 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
 
   const langTools = ace.require?.('ace/ext/language_tools');
   if (langTools) {
-    const completions = [
-      'Name: ', 'Description: ', 'Tools: ', 'Context: ', 'Share Tools: ', 'Share Context: ',
-      'Param: ', 'Model Name: ', 'Global Model Name: ', 'Temperature: ', 'Max Tokens: ',
-      'JSON Response: true', 'Chat: true', 'Internal Prompt: false', '#!sys.echo', '#!/usr/bin/env node',
-      ...Object.keys(GPTScriptWorkspace.BUILT_IN_SPECS),
-    ].map(value => ({ caption: value.trim(), value, meta: value.startsWith('sys.') ? 'sys tool' : 'gptscript' }));
+    const completions = GPTScriptLanguage.completions()
+      .map(value => ({ caption: value.trim(), value, meta: value.startsWith('sys.') ? 'sys tool' : 'gptscript' }));
     langTools.setCompleters([{
       getCompletions(_ed, _session, _pos, _prefix, callback) { callback(null, completions); },
     }]);

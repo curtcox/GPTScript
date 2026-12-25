@@ -28,6 +28,29 @@ const { catalog } = require('../../src/examples.js');
     assert.equal(await page.locator('#diagnostics-list .diag-ok').count(), 1);
     console.log('Default sample loaded and rendered SVG tool graph');
 
+    // The editor's highlighting and suggestions come from the language spec
+    const tokens = await page.evaluate(() => {
+      const { editor } = GPTScriptOnline;
+      const before = editor.getValue();
+      const types = {};
+      for (const line of ['Share-Tools: sys.read', 'args: topic: What', 'Global Model: x', 'max_tokens: 5', 'Cache: false', 'Use sys.read on ${topic}']) {
+        editor.setValue(line, -1);
+        types[line] = editor.session.getTokens(0).map(token => token.type);
+      }
+      editor.setValue(before, -1);
+      return types;
+    });
+    const directive = value => ['keyword.control.directive', 'punctuation.separator', value];
+    assert.deepEqual(tokens, {
+      'Share-Tools: sys.read': directive('support.function'),
+      'args: topic: What': [...directive('variable.parameter'), 'punctuation.separator', 'string.unquoted'],
+      'Global Model: x': directive('entity.name.function'),
+      'max_tokens: 5': directive('constant.numeric'),
+      'Cache: false': directive('constant.language.boolean'),
+      'Use sys.read on ${topic}': ['text', 'support.constant.sys', 'text', 'variable.other.interpolation'],
+    });
+    console.log('Editor highlights every directive spelling');
+
     // 2. Edit script to multi-tool with #!node sandbox tool and verify live graph + URL fragment
     const jsScript = [
       'Name: calc',
