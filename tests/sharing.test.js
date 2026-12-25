@@ -26,6 +26,7 @@ test('document adapter normalizes envelope, sanitizes files, and roundtrips #v1 
   const parsedRich = urlState.parse(builtRich.href);
   assert.deepEqual(parsedRich.doc, rich);
 
+  assert.throws(() => type.normalize({ src: 'hi', gptscript: { input: '', theme: 'x' } }), /Unknown settings: theme/);
   assert.throws(() => type.normalize({ src: 'hi', gptscript: { files: { '../evil.txt': 'x' } } }), /traverse/);
 });
 

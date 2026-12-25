@@ -17,6 +17,33 @@ Static, build-free GitHub Pages browser IDE for [GPTScript](https://docs.gptscri
 - **Dual deployment config.** `fragment-kit.config.json` configures `https://gptscript.hashbin.page/` with the `https://ai.hashbin.page/v0.4.0/` AI host and `https://curtcox.github.io/GPTScript/` (plus localhost) with `direct` session-only connections. Leave `hashbin-client-id` blank in `index.html` until registered; never invent a client ID.
 - **Fragment Kit immutability.** Keep `vendor/fragment-kit-v0.12.1/` unmodified. Reusable GitHub Actions workflows stay pinned at `@v2`.
 
+## Ecosystem principles
+
+This repository is part of the 256t ecosystem and follows
+[PRINCIPLES.md](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md).
+Where these instructions and the principles disagree, the principles win unless a deviation below
+says otherwise. Do not add an undeclared deviation: if a task needs one, ask the owner, and record
+it here once approved (PRINCIPLES.md §13).
+
+### Deviations
+
+From the first audit, on 2026-12-24. Each entry is backed by evidence in this repository. Remove an entry when it is fixed.
+
+- **§2.1** There is no `LICENSE` file for this app's own code, only those of the code it includes. Plan: the owner adds
+  the MIT License. Task: `^add-license`.
+- **§5.4** After Run, a `#!node` / `#!js` tool can send data to any `https:` host and to services on the reader's own
+  computer: its worker keeps `fetch` and `WebSocket`, and inherits `connect-src https: http://localhost:*
+  http://127.0.0.1:*` from `index.html`. Opening a link runs nothing, and keys never reach the worker, but the script's
+  inputs and files do. Plan: the owner decides whether to block the network there or to disclose it before Run.
+  Task: `^sandbox-network`.
+- **§3.2.1** The CSP in `index.html` and `gallery.html` hard-codes `https://ai.hashbin.page`, so a fork that configures
+  another AI host in `fragment-kit.config.json` must edit HTML. Plan: generate the CSP from the config. Task: `^csp-from-config`.
+- **§7.9.1** No `.well-known/256t-app.json` is served (a SHOULD that no app meets yet). Plan: add it once the kit's
+  registry has entries. Task: `^app-manifest`.
+
+§5.5, §6 and §11.3 to §11.6 are met by Fragment Kit, which this app calls without its own copies; they were checked by
+reading the calls, not by testing the kit. §7.6 does not apply: the app converts no documents.
+
 ## Maintenance & Verification
 
 1. Samples live in `examples/*.gpt`, with their titles, tags, inputs and files in `examples/catalog.json`. `src/examples.js` is generated from them: run `npm run examples`, never edit it.

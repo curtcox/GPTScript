@@ -19,6 +19,8 @@ export function normalizeFiles(raw) {
   return out;
 }
 
+const SETTINGS = ['input', 'files', 'maxSteps'];
+
 export const type = {
   type: 'gptscript',
   settingsKeys: [],
@@ -28,6 +30,9 @@ export const type = {
     if (typeof value?.src !== 'string') throw new Error('GPTScript source must be text.');
     const meta = value.gptscript ?? {};
     if (meta && (typeof meta !== 'object' || Array.isArray(meta))) throw new Error('Invalid gptscript metadata.');
+    // Dropping what this version does not know would lose part of someone's document.
+    const unknown = Object.keys(meta).filter(key => !SETTINGS.includes(key));
+    if (unknown.length) throw new Error(`This document needs a newer GPTScript Online. Unknown settings: ${unknown.join(', ')}.`);
     if (meta.input != null && typeof meta.input !== 'string') throw new Error('Script input must be text.');
     const files = normalizeFiles(meta.files);
     const rawSteps = meta.maxSteps == null ? MAX_STEPS.default : Number(meta.maxSteps);

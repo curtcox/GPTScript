@@ -17,7 +17,7 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
   - [ ] Register GPTScript Online on HashBin for `https://gptscript.hashbin.page/`, and give the public client ID ^register-hashbin needs:ops who:curt #external
 - [x] Move from Fragment Kit v0.5.0 to v0.8.1, the version the rest of the fleet pins ^kit-0.8.1 done:2026-12-24
   The app has pinned Fragment Kit v0.12.1 since 2026-12-23 (d8689b4), past v0.8.1. The vendor/fragment-kit-v0.5.0 folder is unused, matches its own manifest, and waits for the owner's word to delete it.
-- [ ] Audit against PRINCIPLES.md and declare the deviations in AGENTS.md, as the fleet audit of 2026-12-09 did for the other apps ^principles-audit
+- [x] Audit against PRINCIPLES.md and declare the deviations in AGENTS.md, as the fleet audit of 2026-12-09 did for the other apps ^principles-audit who:claude done:2026-12-24
   - [x] Fix the DRY and module-barrier findings of the 2026-12-20 architecture review ^dry-fixes done:2026-12-24
     - [x] One declarative GPTScript language spec module that every other copy reads ^lang-spec done:2026-12-24
       - [x] Directive table (name, aliases, value type, default, validator) feeding the parser defaults, list/boolean handling, Ace highlighting, autocomplete and the Ask AI description ^lang-directives who:claude done:2026-12-24
@@ -39,6 +39,7 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
     - [x] AGENTS.md rule that language vocabulary and document limits live only in their spec modules, with a test that fails on a second definition ^single-source-rule after:lang-spec,doc-limits who:claude done:2026-12-24
       tests/single-source.test.js. Run on the code before 2026-12-24 it flags the copies in 9 files; it also found the inspector's own labels, now read from the table.
     All parts done 2026-12-24.
+  AGENTS.md 'Ecosystem principles' links PRINCIPLES.md and declares four deviations, each with a task. Fixed on the way: unknown document settings are refused instead of dropped (§7.2), the draft backup reads its origins from the config (§3.2.1), and the gallery no longer allows scripts from hashbin.org.
 - [x] Identify and add tools to the build and release checks that would have flagged the 2026-12-20 review findings ^review-tooling done:2026-12-24
   - [x] Survey candidate tools for a build-free repo (jscpd, ESLint core and sonarjs rules, dependency-cruiser, others) and record which review finding each would have caught, in todo/review-tooling.md ^tooling-survey who:claude done:2026-12-24
     todo/review-tooling.md: ESLint core with two rules of our own, and jscpd. sonarjs and dependency-cruiser were measured and left out.
@@ -56,6 +57,11 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
 - [ ] Global Tools references are not checked by the parser or drawn in the graph, though the runtime offers them: give the directive a relation ^global-tools-relation
 - [x] Shorten the functions listed in eslint-suppressions.json, starting with invokeTool, appendEvent, parseGPTScript and renderToolGraph ^shrink-suppressions who:claude done:2026-12-24
   No suppressions left, eslint-suppressions.json removed. Engines: identical to the old ones over 12,008 scripts and 8,000 scripted-model runs. app.js went from 741 lines to under 400, in eleven modules, checked by the full browser suites.
+- [ ] Add a LICENSE file with the MIT License for this app's own code (PRINCIPLES.md §2.1) ^add-license needs:legal who:curt
+- [ ] Decide whether #!node / #!js tools may use the network after Run: block it in src/gptscript-js-worker.js, or say before Run where data can go (PRINCIPLES.md §5.4) ^sandbox-network needs:decide who:curt
+  Tested 2026-12-24 in Chromium: a tool's fetch POST reached a server on 127.0.0.1. Keys are not in the worker; the script's inputs and files are.
+- [ ] Generate the CSP in index.html and gallery.html from fragment-kit.config.json (PRINCIPLES.md §3.2.1) ^csp-from-config
+- [ ] Serve .well-known/256t-app.json once the kit's registry has entries (PRINCIPLES.md §7.9.1) ^app-manifest
 
 ## Diagnostics
 

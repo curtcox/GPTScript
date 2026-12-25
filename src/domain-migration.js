@@ -1,6 +1,8 @@
-/* Origin recovery draft backup helper for curtcox.github.io/GPTScript -> gptscript.hashbin.page. */
+/* Offers a backup of the saved draft on the recovery origin, to move it to the canonical one. */
+import { config } from './fragment-config.mjs';
+
 const MAX_MIB = 12;
-const KEYS = { gptscript: ['gptscriptonline:work'] };
+const KEYS = { [config.slug]: [`${config.storagePrefix}:work`] };
 
 const isRecord = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
@@ -72,9 +74,4 @@ export function bootMigration(apps) {
   if (!notice.isConnected) document.addEventListener('click', mount, true);
 }
 
-bootMigration({
-  gptscript: {
-    legacy: 'https://curtcox.github.io/GPTScript/',
-    origin: 'https://gptscript.hashbin.page',
-  },
-});
+bootMigration({ [config.slug]: { legacy: config.recoveryOrigin, origin: config.canonicalOrigin } });
