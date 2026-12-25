@@ -12,6 +12,9 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // For an image that does not say how big it is.
+  const UNSIZED = { width: 640, height: 360 };
+
   function svgToPng(svgText, scale = 2) {
     return new Promise((resolve, reject) => {
       const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
@@ -19,8 +22,8 @@
       const img = new Image();
       img.onload = () => {
         try {
-          const w = Math.max(1, Math.round((img.naturalWidth || 640) * scale));
-          const h = Math.max(1, Math.round((img.naturalHeight || 360) * scale));
+          const w = Math.max(1, Math.round((img.naturalWidth || UNSIZED.width) * scale));
+          const h = Math.max(1, Math.round((img.naturalHeight || UNSIZED.height) * scale));
           const canvas = document.createElement('canvas');
           canvas.width = w;
           canvas.height = h;

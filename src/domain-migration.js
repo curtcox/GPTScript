@@ -1,19 +1,22 @@
 /* Origin recovery draft backup helper for curtcox.github.io/GPTScript -> gptscript.hashbin.page. */
-const MAX_BYTES = 12 * 1024 * 1024;
+const MAX_MIB = 12;
 const KEYS = { gptscript: ['gptscriptonline:work'] };
 
+const isRecord = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+const isBackupOf = (payload, slug) => isRecord(payload)
+  && payload.format === 'hashbin-origin-migration' && payload.version === 1 && payload.app === slug
+  && typeof payload.href === 'string' && isRecord(payload.storage);
+
 export function validateMigration(payload, slug, app) {
-  if (!payload || payload.format !== 'hashbin-origin-migration' || payload.version !== 1 || payload.app !== slug || typeof payload.href !== 'string' || !payload.storage || typeof payload.storage !== 'object' || Array.isArray(payload.storage)) {
-    throw new Error('This backup belongs to a different app or has an invalid format.');
-  }
-  if (JSON.stringify(payload).length > MAX_BYTES) throw new Error('This backup exceeds the 12 MiB migration limit.');
+  if (!isBackupOf(payload, slug)) throw new Error('This backup belongs to a different app or has an invalid format.');
+  if (JSON.stringify(payload).length > MAX_MIB * 1024 * 1024) throw new Error(`This backup exceeds the ${MAX_MIB} MiB migration limit.`);
   const source = new URL(payload.href), legacy = new URL(app.legacy);
   if (source.origin !== legacy.origin) throw new Error('Unexpected original app address.');
   const allowed = KEYS[slug] || [];
   for (const [key, value] of Object.entries(payload.storage)) {
     if (!allowed.includes(key) || typeof value !== 'string') throw new Error('Only this app’s drafts and public settings can be restored.');
-    const doc = JSON.parse(value);
-    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('A saved document is invalid.');
+    if (!isRecord(JSON.parse(value))) throw new Error('A saved document is invalid.');
   }
   return payload;
 }

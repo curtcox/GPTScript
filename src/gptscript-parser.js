@@ -68,283 +68,189 @@
     return undefined;
   }
 
-  function parseBlock(rawLines, startLine) {
+  const diagnostic = (severity, line, message) => ({ line, column: 0, severity, message });
+
+  const DIRECTIVE_LINE = /^([A-Za-z][A-Za-z0-9 _-]{0,36}):\s*(.*)$/;
+  const MAX_DIRECTIVE_WORDS = 3;
+
+  const isBlank = line => !line.trim();
+  const isComment = line => /^\s*#(?!!)/.test(line);
+
+  /** Reads the directives that start at line `from` onto the tool. Returns the line after them. */
+  function readDirectives(tool, rawLines, from, startLine) {
+    let seenDirective = false;
+    for (let idx = from; idx < rawLines.length; idx++) {
+      const line = rawLines[idx];
+      if (isBlank(line) && seenDirective) return idx + 1;
+      if (isBlank(line) || isComment(line)) continue;
+
+      const [, name, value] = line.match(DIRECTIVE_LINE) ?? [];
+      if (!name) return idx;
+      const spelling = name.trim();
+      const directive = Language.findDirective(spelling);
+      // A line like "Note: hello" is prose before any directive, and so is a longer one after them.
+      if (!directive && (!seenDirective || spelling.split(/\s+/).length > MAX_DIRECTIVE_WORDS)) return idx;
+
+      seenDirective = true;
+      const lineNo = startLine + idx;
+      if (!directive) {
+        tool.diagnostics.push(diagnostic('warning', lineNo, `Unrecognized directive "${spelling}".`));
+        continue;
+      }
+      tool.directiveLines[directive.field] ??= lineNo;
+      const problem = setDirective(tool, directive, value.trim(), { spelling, line: lineNo });
+      if (problem) tool.diagnostics.push(diagnostic('error', lineNo, problem));
+    }
+    return rawLines.length;
+  }
+
+  /** Reads the tool's prompt or program, which starts at the first line that is not blank. */
+  function readBody(tool, rawLines, from, startLine) {
+    let idx = from;
+    while (idx < rawLines.length && isBlank(rawLines[idx])) idx++;
+    const lines = rawLines.slice(idx).map(line => (line.startsWith('\\---') ? line.slice(1) : line));
+    while (lines.length && isBlank(lines.at(-1))) lines.pop();
+
+    const { kind, interpreter } = classifyShebang(lines[0]);
+    Object.assign(tool, { bodyStartLine: startLine + idx, kind, interpreter, body: (kind === 'prompt' ? lines : lines.slice(1)).join('\n') });
+  }
+
+  function parseBlock({ lines, startLine }) {
+    const first = lines.findIndex(line => !isBlank(line));
+    if (first === -1) return null;
     const tool = {
       ...Language.directiveDefaults(),
-      body: '',
-      kind: 'prompt',
-      interpreter: null,
-      startLine,
-      endLine: startLine + Math.max(0, rawLines.length - 1),
-      bodyStartLine: startLine,
+      startLine: startLine + first,
+      endLine: startLine + lines.length - 1,
       directiveLines: {},
       diagnostics: [],
     };
-
-    let idx = 0;
-    // Skip leading blank lines
-    while (idx < rawLines.length && !rawLines[idx].trim()) idx++;
-    if (idx >= rawLines.length) return null;
-    tool.startLine = startLine + idx;
-
-    // Parse preamble directives until first non-directive, non-comment, non-blank line
-    let seenDirective = false;
-    for (; idx < rawLines.length; idx++) {
-      const line = rawLines[idx];
-      const lineNo = startLine + idx;
-      const trimmed = line.trim();
-      if (!trimmed) {
-        if (seenDirective) {
-          idx++;
-          break;
-        }
-        continue;
-      }
-      if (trimmed.startsWith('#!')) break;
-      if (trimmed.startsWith('#')) continue;
-
-      const match = line.match(/^([A-Za-z][A-Za-z0-9 _-]{0,36}):\s*(.*)$/);
-      if (!match) break;
-
-      const spelling = match[1].trim();
-      const directive = Language.findDirective(spelling);
-      if (!directive) {
-        // If we haven't seen any directives yet and it looks like prose with a colon (e.g. "Note: hello"), treat as body.
-        if (!seenDirective) break;
-        // If after directives, check if key is short/directive-like vs prose
-        if (spelling.split(/\s+/).length > 3) break;
-        tool.diagnostics.push({
-          line: lineNo,
-          column: 0,
-          severity: 'warning',
-          message: `Unrecognized directive "${spelling}".`,
-        });
-        seenDirective = true;
-        continue;
-      }
-
-      seenDirective = true;
-      tool.directiveLines[directive.field] ??= lineNo;
-      const problem = setDirective(tool, directive, match[2].trim(), { spelling, line: lineNo });
-      if (problem) tool.diagnostics.push({ line: lineNo, column: 0, severity: 'error', message: problem });
-    }
-
-    // Skip blank lines between preamble and body
-    while (idx < rawLines.length && !rawLines[idx].trim()) idx++;
-    tool.bodyStartLine = startLine + idx;
-    const bodyLines = rawLines.slice(idx).map(l => (l.startsWith('\\---') ? l.slice(1) : l));
-    // Trim trailing blank lines
-    while (bodyLines.length && !bodyLines[bodyLines.length - 1].trim()) bodyLines.pop();
-
-    const shebang = classifyShebang(bodyLines[0]);
-    tool.kind = shebang.kind;
-    tool.interpreter = shebang.interpreter;
-    if (shebang.kind === 'prompt') {
-      tool.body = bodyLines.join('\n');
-    } else {
-      tool.body = bodyLines.slice(1).join('\n');
-    }
-
+    readBody(tool, lines, readDirectives(tool, lines, first, startLine), startLine);
     return tool;
   }
 
-  function parseGPTScript(source) {
-    const text = String(source ?? '').replace(/\r\n/g, '\n');
-    const lines = text.split('\n');
-    const diagnostics = [];
+  /** The script's blocks, which a line of --- separates. */
+  function splitBlocks(text) {
+    const blocks = [{ lines: [], startLine: 1 }];
+    text.split('\n').forEach((line, index) => {
+      if (/^---\s*$/.test(line)) blocks.push({ lines: [], startLine: index + 2 });
+      else blocks.at(-1).lines.push(line);
+    });
+    return blocks;
+  }
 
-    if (!text.trim()) {
-      diagnostics.push({ line: 1, column: 0, severity: 'error', message: 'Script is empty. Add a prompt or tool definition.' });
-      return { tools: [], entry: null, globalModelName: '', globalTools: [], diagnostics, ok: false };
-    }
-
-    const blocks = [];
-    let current = [];
-    let blockStart = 1;
-    for (let i = 0; i < lines.length; i++) {
-      if (/^---\s*$/.test(lines[i])) {
-        blocks.push({ lines: current, startLine: blockStart });
-        current = [];
-        blockStart = i + 2;
-      } else {
-        current.push(lines[i]);
-      }
-    }
-    blocks.push({ lines: current, startLine: blockStart });
-
-    const tools = [];
-    for (const block of blocks) {
-      const parsed = parseBlock(block.lines, block.startLine);
-      if (parsed) tools.push(parsed);
-    }
-
-    if (!tools.length) {
-      diagnostics.push({ line: 1, column: 0, severity: 'error', message: 'No tool definitions found.' });
-      return { tools: [], entry: null, globalModelName: '', globalTools: [], diagnostics, ok: false };
-    }
-
-    // Assign default name to entry tool if unnamed; track duplicates
+  /** Gives each tool its place and shown name, and finds the ones that references can reach. */
+  function indexTools(tools) {
     const byName = new Map();
-    let globalModelName = '';
-    const globalTools = [];
-
+    const diagnostics = [];
     tools.forEach((tool, index) => {
-      if (index === 0 && !tool.name) tool.displayName = '(entry)';
-      else tool.displayName = tool.name || `(tool ${index + 1})`;
       tool.index = index;
-      if (tool.globalModelName && !globalModelName) globalModelName = tool.globalModelName;
-      if (tool.globalTools.length) globalTools.push(...tool.globalTools);
+      tool.displayName = tool.name || (index === 0 ? '(entry)' : `(tool ${index + 1})`);
       diagnostics.push(...tool.diagnostics);
-
-      if (tool.name) {
-        const key = tool.name.toLowerCase();
-        if (byName.has(key)) {
-          diagnostics.push({
-            line: tool.directiveLines.name || tool.startLine,
-            column: 0,
-            severity: 'error',
-            message: `Duplicate tool name "${tool.name}".`,
-          });
-        } else {
-          byName.set(key, tool);
-        }
-      } else if (index > 0) {
-        diagnostics.push({
-          line: tool.startLine,
-          column: 0,
-          severity: 'warning',
-          message: 'Sub-tool has no Name directive and cannot be referenced by name.',
-        });
+      const key = tool.name.toLowerCase();
+      if (!key) {
+        if (index > 0) diagnostics.push(diagnostic('warning', tool.startLine, 'Sub-tool has no Name directive and cannot be referenced by name.'));
+      } else if (byName.has(key)) {
+        diagnostics.push(diagnostic('error', tool.directiveLines.name, `Duplicate tool name "${tool.name}".`));
+      } else {
+        byName.set(key, tool);
       }
     });
+    return { byName, diagnostics };
+  }
 
-    // Validate references, bodies, interpolations, browser capabilities
-    for (const tool of tools) {
-      const allRefs = Language.RELATIONS.flatMap(({ field }) => tool[field]);
-      for (const ref of allRefs) {
-        if (ref.kind === 'local') {
-          if (!byName.has(ref.target.toLowerCase())) {
-            diagnostics.push({
-              line: ref.line || tool.startLine,
-              column: 0,
-              severity: 'error',
-              message: `Tool "${ref.target}" is not defined in this script.`,
-            });
-          }
-        } else if (ref.kind === 'sys') {
-          const sysTool = Language.findSysTool(ref.target);
-          if (!sysTool) {
-            diagnostics.push({
-              line: ref.line || tool.startLine,
-              column: 0,
-              severity: 'warning',
-              message: `Unknown system tool "${ref.target}".`,
-            });
-          } else if (!sysTool.run) {
-            diagnostics.push({
-              line: ref.line || tool.startLine,
-              column: 0,
-              severity: 'warning',
-              message: `"${ref.target}" requires the local GPTScript CLI and is unavailable in the browser sandbox.`,
-            });
-          }
-        } else if (ref.kind === 'external') {
-          diagnostics.push({
-            line: ref.line || tool.startLine,
-            column: 0,
-            severity: 'warning',
-            message: `External tool "${ref.target}" cannot be fetched in browser-only mode; download the .gpt file to run with the local GPTScript CLI.`,
-          });
-        }
-      }
-
-      if (tool.credentials.length || tool.shareCredentials.length) {
-        diagnostics.push({
-          line: tool.directiveLines.credentials || tool.directiveLines.shareCredentials || tool.startLine,
-          column: 0,
-          severity: 'warning',
-          message: 'Credential tools require the local GPTScript CLI; browser runs use Fragment Kit AI settings for LLM access.',
-        });
-      }
-
-      if (tool.kind === 'unsupported') {
-        diagnostics.push({
-          line: tool.bodyStartLine,
-          column: 0,
-          severity: 'warning',
-          message: `Shebang "#!${tool.interpreter}" cannot execute in the browser. Supported shebangs: ${Language.SHEBANGS.flatMap(shebang => shebang.names).join(', ')}.`,
-        });
-      }
-
-      if (tool.kind === 'prompt' && !tool.body.trim() && tool.tools.length === 0 && tool.context.length === 0) {
-        diagnostics.push({
-          line: tool.startLine,
-          column: 0,
-          severity: 'warning',
-          message: `Tool "${tool.displayName}" has an empty prompt body.`,
-        });
-      }
-
-      if (tool.jsonResponse && !/json/i.test(tool.body)) {
-        diagnostics.push({
-          line: tool.directiveLines.jsonResponse || tool.startLine,
-          column: 0,
-          severity: 'warning',
-          message: 'JSON Response is true, but the prompt body does not mention JSON format instructions.',
-        });
-      }
-
-      if (tool.kind === 'prompt' || tool.kind === 'echo') {
-        const declared = new Set(Object.keys(tool.params).map(k => k.toLowerCase()));
-        for (const name of extractInterpolations(tool.body)) {
-          if (!declared.has(name.toLowerCase())) {
-            diagnostics.push({
-              line: tool.bodyStartLine,
-              column: 0,
-              severity: 'warning',
-              message: `Placeholder "\${${name}}" is not declared in a Param directive.`,
-            });
-          }
-        }
-      }
+  function checkReference(ref, byName) {
+    if (ref.kind === 'external') {
+      return ['warning', `External tool "${ref.target}" cannot be fetched in browser-only mode; download the .gpt file to run with the local GPTScript CLI.`];
     }
+    if (ref.kind === 'local') return byName.has(ref.target.toLowerCase()) ? null : ['error', `Tool "${ref.target}" is not defined in this script.`];
+    const sysTool = Language.findSysTool(ref.target);
+    if (!sysTool) return ['warning', `Unknown system tool "${ref.target}".`];
+    return sysTool.run ? null : ['warning', `"${ref.target}" requires the local GPTScript CLI and is unavailable in the browser sandbox.`];
+  }
 
-    // Detect Context cycles
+  // What to tell the author about one tool. Each yields [severity, line, message].
+  const CHECKS = [
+    function* references(tool, byName) {
+      for (const ref of Language.RELATIONS.flatMap(({ field }) => tool[field])) {
+        const problem = checkReference(ref, byName);
+        if (problem) yield [problem[0], ref.line, problem[1]];
+      }
+    },
+    function* credentials({ credentials, shareCredentials, directiveLines }) {
+      if (credentials.length || shareCredentials.length) {
+        yield ['warning', directiveLines.credentials || directiveLines.shareCredentials,
+          'Credential tools require the local GPTScript CLI; browser runs use Fragment Kit AI settings for LLM access.'];
+      }
+    },
+    function* shebang({ kind, interpreter, bodyStartLine }) {
+      if (kind === 'unsupported') {
+        const supported = Language.SHEBANGS.flatMap(({ names }) => names).join(', ');
+        yield ['warning', bodyStartLine, `Shebang "#!${interpreter}" cannot execute in the browser. Supported shebangs: ${supported}.`];
+      }
+    },
+    function* emptyPrompt({ kind, body, tools, context, startLine, displayName }) {
+      if (kind === 'prompt' && !body.trim() && !tools.length && !context.length) yield ['warning', startLine, `Tool "${displayName}" has an empty prompt body.`];
+    },
+    function* jsonInstructions({ jsonResponse, body, directiveLines }) {
+      if (jsonResponse && !/json/i.test(body)) {
+        yield ['warning', directiveLines.jsonResponse, 'JSON Response is true, but the prompt body does not mention JSON format instructions.'];
+      }
+    },
+    function* placeholders({ kind, body, params, bodyStartLine }) {
+      if (kind !== 'prompt' && kind !== 'echo') return;
+      const declared = new Set(Object.keys(params).map(name => name.toLowerCase()));
+      for (const name of extractInterpolations(body)) {
+        if (!declared.has(name.toLowerCase())) yield ['warning', bodyStartLine, `Placeholder "\${${name}}" is not declared in a Param directive.`];
+      }
+    },
+  ];
+
+  /** Every tool whose Context tools lead back to itself. */
+  function findContextCycles(tools, byName) {
     const visiting = new Set();
     const visited = new Set();
-    function walkContext(tool) {
-      const id = tool.index;
-      if (visiting.has(id)) {
-        diagnostics.push({
-          line: tool.directiveLines.context || tool.startLine,
-          column: 0,
-          severity: 'error',
-          message: `Circular Context dependency involving "${tool.displayName}".`,
-        });
+    const cycles = [];
+    function walk(tool) {
+      if (visiting.has(tool)) {
+        cycles.push(diagnostic('error', tool.directiveLines.context || tool.startLine, `Circular Context dependency involving "${tool.displayName}".`));
         return;
       }
-      if (visited.has(id)) return;
-      visiting.add(id);
+      if (visited.has(tool)) return;
+      visiting.add(tool);
       for (const ref of Language.relatedRefs(tool, 'context')) {
-        if (ref.kind === 'local') {
-          const target = byName.get(ref.target.toLowerCase());
-          if (target) walkContext(target);
-        }
+        const target = ref.kind === 'local' && byName.get(ref.target.toLowerCase());
+        if (target) walk(target);
       }
-      visiting.delete(id);
-      visited.add(id);
+      visiting.delete(tool);
+      visited.add(tool);
     }
-    for (const tool of tools) walkContext(tool);
+    tools.forEach(walk);
+    return cycles;
+  }
 
-    const hasError = diagnostics.some(d => d.severity === 'error');
+  const noScript = message => ({ tools: [], entry: null, globalModelName: '', globalTools: [], diagnostics: [diagnostic('error', 1, message)], ok: false });
+
+  function parseGPTScript(source) {
+    const text = String(source ?? '').replace(/\r\n/g, '\n');
+    if (!text.trim()) return noScript('Script is empty. Add a prompt or tool definition.');
+    const tools = splitBlocks(text).map(parseBlock).filter(Boolean);
+    if (!tools.length) return noScript('No tool definitions found.');
+
+    const { byName, diagnostics } = indexTools(tools);
+    for (const tool of tools) {
+      for (const check of CHECKS) for (const found of check(tool, byName)) diagnostics.push(diagnostic(...found));
+    }
+    diagnostics.push(...findContextCycles(tools, byName));
+
     return {
       tools,
       entry: tools[0],
       byName,
-      globalModelName,
-      globalTools,
+      globalModelName: tools.find(tool => tool.globalModelName)?.globalModelName ?? '',
+      globalTools: tools.flatMap(tool => tool.globalTools),
       diagnostics,
-      ok: !hasError,
+      ok: !diagnostics.some(({ severity }) => severity === 'error'),
     };
   }
 
@@ -353,55 +259,41 @@
   const FLAG = new RegExp(String.raw`--(${Language.PARAM_NAME})(?:=|\s+)(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|(\S+))`, 'g');
   const ARGUMENT_LINE = new RegExp(String.raw`^\s*(${Language.PARAM_NAME})\s*[:=]\s*(.+)\s*$`);
 
+  /** Arguments given as a JSON object, or null. */
+  function jsonArgs(text) {
+    if (!text.startsWith('{') || !text.endsWith('}')) return null;
+    try {
+      const entries = Object.entries(JSON.parse(text));
+      return Object.fromEntries(entries.map(([name, value]) => [name, typeof value === 'string' ? value : JSON.stringify(value)]));
+    } catch {
+      return null;
+    }
+  }
+
+  /** Arguments given as --name value flags, or null. */
+  function flagArgs(text) {
+    if (!FLAG_START.test(text)) return null;
+    const entries = [...text.matchAll(FLAG)].map(([, name, double, single, plain]) => [name, (double ?? single ?? plain).replace(/\\(["'])/g, '$1')]);
+    return entries.length ? Object.fromEntries(entries) : null;
+  }
+
+  /** Arguments given as "name: value" or "name=value" lines, for the names the tool declares, or null. */
+  function lineArgs(text, paramNames) {
+    if (paramNames.length < 2) return null;
+    const entries = text.split('\n').flatMap(line => {
+      const [, name, value] = line.match(ARGUMENT_LINE) ?? [];
+      const declared = name && paramNames.find(param => param.toLowerCase() === name.toLowerCase());
+      return declared ? [[declared, value]] : [];
+    });
+    return entries.length ? Object.fromEntries(entries) : null;
+  }
+
+  /** The arguments in what the person typed. Text in no known form is the first declared parameter. */
   function parseInputArgs(rawInput, paramNames = []) {
-    const text = String(rawInput ?? '').trim();
-    if (!text) return { args: {}, rawText: '', promptLines: [] };
-
-    if (text.startsWith('{') && text.endsWith('}')) {
-      try {
-        const parsed = JSON.parse(text);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          const args = {};
-          for (const [k, v] of Object.entries(parsed)) args[k] = typeof v === 'string' ? v : JSON.stringify(v);
-          return { args, rawText: text, promptLines: [] };
-        }
-      } catch {
-        // Fall through to flag/plain parsing
-      }
-    }
-
-    // Check CLI-style --key value flags
-    if (FLAG_START.test(text)) {
-      const args = {};
-      for (const match of text.matchAll(FLAG)) {
-        args[match[1]] = (match[2] ?? match[3] ?? match[4] ?? '').replace(/\\"/g, '"').replace(/\\'/g, "'");
-      }
-      if (Object.keys(args).length) return { args, rawText: text, promptLines: [] };
-    }
-
-    // If the entry tool has exactly one declared Param, bind the whole text to it
-    const args = {};
-    if (paramNames.length === 1) {
-      args[paramNames[0]] = text;
-    } else if (paramNames.length > 1) {
-      // Support simple "key: value" or "key=value" lines
-      const lines = text.split('\n');
-      let matchedAny = false;
-      for (const line of lines) {
-        const m = line.match(ARGUMENT_LINE);
-        if (m && paramNames.some(p => p.toLowerCase() === m[1].toLowerCase())) {
-          const exact = paramNames.find(p => p.toLowerCase() === m[1].toLowerCase());
-          args[exact] = m[2];
-          matchedAny = true;
-        }
-      }
-      if (!matchedAny) args[paramNames[0]] = text;
-    }
-    return {
-      args,
-      rawText: text,
-      promptLines: text.split('\n').filter(Boolean),
-    };
+    const rawText = String(rawInput ?? '').trim();
+    if (!rawText) return { args: {}, rawText };
+    const args = jsonArgs(rawText) ?? flagArgs(rawText) ?? lineArgs(rawText, paramNames) ?? (paramNames.length ? { [paramNames[0]]: rawText } : {});
+    return { args, rawText };
   }
 
   function shellQuote(value) {

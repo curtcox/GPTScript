@@ -6,7 +6,7 @@
   const { sanitizePath, trimPath, MAX_FILES, MAX_FILE_KIB } = Limits;
 
   const MAX_FILE_BYTES = MAX_FILE_KIB * 1024;
-  const MAX_HTTP_BYTES = 512 * 1024;
+  const MAX_HTTP_KIB = 512;
 
   function utf8Bytes(text) {
     return new TextEncoder().encode(String(text ?? '')).length;
@@ -46,6 +46,35 @@
     });
   }
 
+  /** The address of a page a script may read: https, or this computer while developing. */
+  function publicUrl(raw) {
+    let url;
+    try {
+      url = new URL(String(raw ?? '').trim());
+    } catch {
+      throw new Error(`Invalid URL for sys.http.html2text: "${raw}".`);
+    }
+    const isLoopback = url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname);
+    if (url.protocol === 'https:' || isLoopback) return url.href;
+    throw new Error('sys.http.html2text only allows https:// URLs (or loopback http:// during local development).');
+  }
+
+  async function fetchAsText(fetchImpl, rawUrl, signal) {
+    if (!fetchImpl) throw new Error('Network fetch is unavailable in this environment.');
+    const href = publicUrl(rawUrl);
+    let response;
+    try {
+      response = await fetchImpl(href, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      throw new Error(`Failed to fetch ${href} (the target site may block browser CORS requests).`, { cause: err });
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status} fetching ${href}.`);
+    const text = (await response.text()).slice(0, MAX_HTTP_KIB * 1024);
+    const isHtml = /html/i.test(response.headers?.get?.('content-type') || '') || /<html|<body|<p\b/i.test(text);
+    return isHtml ? htmlToText(text) : text.trim();
+  }
+
   function createWorkspace(initialFiles = {}, options = {}) {
     const files = new Map();
     for (const [key, value] of Object.entries(initialFiles || {})) {
@@ -62,11 +91,14 @@
       return out;
     }
 
-    function read(rawPath) {
+    /** The clean path of a file that must be there. */
+    function existing(rawPath) {
       const p = sanitizePath(rawPath);
       if (!files.has(p)) throw new Error(`File not found in virtual workspace: ${p}`);
-      return files.get(p);
+      return p;
     }
+
+    const read = rawPath => files.get(existing(rawPath));
 
     function write(rawPath, content) {
       const p = sanitizePath(rawPath);
@@ -80,8 +112,7 @@
     }
 
     function remove(rawPath) {
-      const p = sanitizePath(rawPath);
-      if (!files.has(p)) throw new Error(`File not found in virtual workspace: ${p}`);
+      const p = existing(rawPath);
       const previous = files.get(p);
       files.delete(p);
       onChange?.({ action: 'remove', path: p, previous, content: null });
@@ -94,9 +125,7 @@
       return [...files.keys()].filter(name => !prefix || name === prefix || name.startsWith(prefix + '/')).sort();
     }
 
-    function ls(dir) {
-      return namesIn(dir).join('\n') || '(workspace is empty)';
-    }
+    const ls = dir => namesIn(dir).join('\n') || '(workspace is empty)';
 
     function find(pattern, dir) {
       const re = globToRegex(pattern || '*');
@@ -104,37 +133,10 @@
     }
 
     function stat(rawPath) {
-      const p = sanitizePath(rawPath);
-      if (!files.has(p)) throw new Error(`File not found in virtual workspace: ${p}`);
+      const p = existing(rawPath);
       const text = files.get(p);
       const lines = text ? text.split('\n').length : 0;
       return JSON.stringify({ path: p, bytes: utf8Bytes(text), lines });
-    }
-
-    async function httpHtml2Text(rawUrl, signal) {
-      if (!fetchImpl) throw new Error('Network fetch is unavailable in this environment.');
-      let parsed;
-      try {
-        parsed = new URL(String(rawUrl ?? '').trim());
-      } catch {
-        throw new Error(`Invalid URL for sys.http.html2text: "${rawUrl}".`);
-      }
-      const isLoopback = parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost');
-      if (parsed.protocol !== 'https:' && !isLoopback) {
-        throw new Error('sys.http.html2text only allows https:// URLs (or loopback http:// during local development).');
-      }
-      let response;
-      try {
-        response = await fetchImpl(parsed.href, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-      } catch (err) {
-        if (signal?.aborted) throw err;
-        throw new Error(`Failed to fetch ${parsed.href} (the target site may block browser CORS requests).`, { cause: err });
-      }
-      if (!response.ok) throw new Error(`HTTP ${response.status} fetching ${parsed.href}.`);
-      const text = await response.text();
-      const bounded = text.length > MAX_HTTP_BYTES ? text.slice(0, MAX_HTTP_BYTES) : text;
-      const contentType = response.headers?.get?.('content-type') || '';
-      return /html/i.test(contentType) || /<html|<body|<p\b/i.test(bounded) ? htmlToText(bounded) : bounded.trim();
     }
 
     async function promptUser({ message }, signal) {
@@ -150,7 +152,11 @@
       }
     }
 
-    const host = { read, write, ls, remove, find, stat, httpHtml2Text, promptUser, now: options.now || (() => new Date()) };
+    const host = {
+      read, write, ls, remove, find, stat, promptUser,
+      httpHtml2Text: (url, signal) => fetchAsText(fetchImpl, url, signal),
+      now: options.now || (() => new Date()),
+    };
 
     async function callSysTool(name, args = {}, { signal } = {}) {
       const tool = Language.findSysTool(name);

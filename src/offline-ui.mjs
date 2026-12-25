@@ -1,5 +1,6 @@
 import { OfflineClient } from './kit.mjs';
 
+const INCOMPLETE = 'Offline setup incomplete';
 const status = document.getElementById('offline-status');
 const action = document.getElementById('offline-action');
 const repair = document.createElement('button');
@@ -12,7 +13,7 @@ let updating = false;
 const client = new OfflineClient({
   timeout: 180000,
   onStatus(value) {
-    status.textContent = value.unsupported ? 'Offline unavailable' : value.ready ? 'Available offline' : 'Offline setup incomplete';
+    status.textContent = value.unsupported ? 'Offline unavailable' : value.ready ? 'Available offline' : INCOMPLETE;
     action.hidden = value.ready || value.unsupported;
     action.textContent = 'Repair offline copy';
   },
@@ -35,7 +36,7 @@ action.onclick = async () => {
       await client.repair();
     }
   } catch {
-    status.textContent = 'Offline setup incomplete';
+    status.textContent = INCOMPLETE;
     action.hidden = false;
   }
 };
@@ -44,11 +45,11 @@ repair.onclick = async () => {
   try {
     await client.repair();
   } catch {
-    status.textContent = 'Offline setup incomplete';
+    status.textContent = INCOMPLETE;
   }
 };
 
 client.init().catch(() => {
-  status.textContent = 'Offline setup incomplete';
+  status.textContent = INCOMPLETE;
   action.hidden = false;
 });

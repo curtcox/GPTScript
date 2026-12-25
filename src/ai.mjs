@@ -1,20 +1,23 @@
 import { createAi, createAskPanel, createAiSettings, createCompareModels } from './kit-ai.mjs';
 import { createDialog, createStorage, element } from './kit.mjs';
 
+const sameName = (a, b) => a.toLowerCase() === String(b).toLowerCase();
+
+// What an AI suite case can expect of the changed script, by the name it uses for it.
+const EXPECTATIONS = {
+  chat: ({ entry }, value) => Boolean(entry.chat) === value,
+  jsonResponse: ({ entry }, value) => Boolean(entry.jsonResponse) === value,
+  temperature: ({ entry }, value) => entry.temperature === value,
+  hasParam: ({ entry }, name) => Object.keys(entry.params).some(param => sameName(param, name)),
+  hasTool: ({ entry }, name) => entry.tools.some(ref => sameName(ref.target, name)),
+  hasContext: ({ entry }, name) => entry.context.some(ref => sameName(ref.target, name)),
+  minTools: ({ tools }, least) => tools.length >= least,
+};
+
 export function createGPTScriptCheck() {
   return async ({ document: doc, expected }) => {
     const parsed = globalThis.GPTScriptParser.parseGPTScript(doc.src);
-    if (!parsed.ok) return false;
-    if (!expected || typeof expected !== 'object') return true;
-    const entry = parsed.entry;
-    if (expected.chat !== undefined && Boolean(entry.chat) !== expected.chat) return false;
-    if (expected.jsonResponse !== undefined && Boolean(entry.jsonResponse) !== expected.jsonResponse) return false;
-    if (expected.temperature !== undefined && entry.temperature !== expected.temperature) return false;
-    if (expected.hasParam && !Object.keys(entry.params || {}).some(k => k.toLowerCase() === String(expected.hasParam).toLowerCase())) return false;
-    if (expected.hasTool && !entry.tools.some(t => t.target.toLowerCase() === String(expected.hasTool).toLowerCase())) return false;
-    if (expected.hasContext && !entry.context.some(c => c.target.toLowerCase() === String(expected.hasContext).toLowerCase())) return false;
-    if (expected.minTools !== undefined && parsed.tools.length < expected.minTools) return false;
-    return true;
+    return parsed.ok && Object.entries(EXPECTATIONS).every(([name, holds]) => expected?.[name] === undefined || holds(parsed, expected[name]));
   };
 }
 

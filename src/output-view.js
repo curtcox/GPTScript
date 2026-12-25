@@ -2,6 +2,9 @@
  * inline sys.prompt, Chat: true composer), and Inspect (tool cards + CLI command + Copy Prompt).
  * Renders all model/tool text strictly via textContent; never raw innerHTML. */
 (() => {
+  // So that a child can be written as `condition && node`.
+  const isShown = child => child != null && child !== false && child !== '';
+
   function el(tag, attrs = {}, ...children) {
     const node = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
@@ -11,11 +14,66 @@
       else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
       else node.setAttribute(k, v === true ? '' : String(v));
     }
-    for (const child of children) {
-      if (child != null && child !== false) node.append(typeof child === 'string' ? document.createTextNode(child) : child);
-    }
+    node.append(...children.filter(isShown));
     return node;
   }
+
+  // Pieces of the run's trace: preformatted text, a card that stays open, one that folds, and a line.
+  const pre = (text, extra = '') => el('pre', { class: `trace-pre ${extra}`.trim(), text });
+  const card = (kind, head, ...children) => el('article', { class: `trace-card trace-${kind}` }, el('div', { class: 'trace-head', text: head }), ...children);
+  const folded = (kind, summary, text, open = false) => el('details', { class: `trace-card trace-${kind}`, open }, el('summary', { text: summary }), text != null && pre(text));
+  const line = text => el('div', { class: 'trace-note', text });
+
+  // Pieces of the inspector.
+  const section = (...children) => el('section', { class: 'inspect-card' }, ...children);
+  const list = items => el('ul', { class: 'inspect-list' }, ...items.map(text => el('li', { text })));
+  const smallButton = (text, onclick) => el('button', { type: 'button', class: 'small-btn', text, onclick });
+
+  const COST_DECIMALS = 4;
+
+  function describeUsage(usage, cost) {
+    const parts = [];
+    if (usage?.totalTokens != null) parts.push(`${usage.totalTokens} tokens`);
+    else if (usage?.outputTokens != null) parts.push(`${usage.inputTokens ?? 0} in / ${usage.outputTokens} out`);
+    if (typeof cost === 'number') parts.push(`$${cost.toFixed(COST_DECIMALS)}`);
+    return parts.join(' · ');
+  }
+
+  // How the view shows each of the runtime's events. An event that is not here is not shown.
+  const SHOW = {
+    'run-start': (view, { entry, isChat }) => view._trace(`# Run: ${entry}`, line(`Running ${entry}${isChat ? ' (Chat mode)' : ''}…`)),
+    note: (view, { text }) => view._trace(`Note: ${text}`, line(text)),
+    'context-result': (view, { tool, output }) => view._trace(`## Context: ${tool}\n${output}`, folded('context', `Context · ${tool}`, output)),
+    'tool-call'(view, { name, arguments: args }) {
+      const text = JSON.stringify(args || {}, null, 2);
+      view._trace(`## Tool call: ${name}\n${text}`, folded('tool', `Tool call · ${name}`, text, true));
+    },
+    'tool-result'(view, { name, output, failed }) {
+      const [kind, title] = failed ? ['error', 'Tool error'] : ['result', 'Tool result'];
+      view._trace(`### Tool result (${name}):\n${output}`, folded(kind, `${title} · ${name}`, output || '(empty)'));
+    },
+    'tool-output'(view, { tool, kind, output, stderr }) {
+      view._trace(`## ${tool} (${kind})\n${output}`,
+        card('answer', `${tool} · ${globalThis.GPTScriptLanguage.shebangLabel(kind)}`, pre(output || '(no output)'), stderr && pre(stderr, 'trace-stderr')));
+    },
+    'file-change': (view, { action, path, content }) => view._trace(`File ${action}: ${path}`, folded('file', `Workspace ${action} · ${path}`, content)),
+    'chat-user': (view, { text }) => view._trace(`## User\n${text}`, card('user', 'You', pre(text))),
+    'llm-start'(view, { tool, step, model }) {
+      const reply = pre('…');
+      view.activeStreamNode = { card: card('answer', `${tool} · Step ${step}${model ? ` (${model})` : ''}`, reply), pre: reply };
+      view.traceList.append(view.activeStreamNode.card);
+    },
+    'llm-delta'(view, { text }) { if (view.activeStreamNode) view.activeStreamNode.pre.textContent = text; },
+    'llm-end': (view, event) => view._finishReply(event),
+    'run-done'(view, { files }) {
+      view.lastOutputFiles = files;
+      view.applyFilesBtn.hidden = !Object.keys(files).length;
+    },
+    error(view, { message, offerSettings }) {
+      view.activeStreamNode = null;
+      view._trace(`Error: ${message}`, card('error', 'Execution stopped', pre(message), offerSettings && view._modelActions('Open AI Settings')));
+    },
+  };
 
   class OutputView {
     constructor(root, { onJumpToLine, onSendChat, onResetChat, onApplyFiles, onCopyPrompt, onOpenAiSettings } = {}) {
@@ -181,64 +239,46 @@
     }
 
     _renderInspect(parsed, rawInput, files) {
-      this.inspectBody.replaceChildren();
-      const cli = globalThis.GPTScriptParser.formatCliCommand(parsed, rawInput);
-      const cliCard = el('section', { class: 'inspect-card' },
+      const fileNames = Object.keys(files || {}).sort();
+      this.inspectBody.replaceChildren(
+        this._commandCard(globalThis.GPTScriptParser.formatCliCommand(parsed, rawInput)),
+        ...(fileNames.length ? [section(el('h3', { text: `Starter Workspace Files (${fileNames.length})` }), list(fileNames))] : []),
+        ...parsed.tools.map(tool => this._toolCard(tool))
+      );
+    }
+
+    _commandCard(command) {
+      const copy = async () => { try { await navigator.clipboard.writeText(command); } catch {} };
+      return section(
         el('div', { class: 'inspect-card-head' },
           el('h3', { text: 'CLI & Dry-Run' }),
-          el('div', { class: 'inspect-actions' },
-            el('button', { type: 'button', class: 'small-btn', text: 'Copy prompt', onclick: () => this.onCopyPrompt?.() }),
-            el('button', {
-              type: 'button',
-              class: 'small-btn',
-              text: 'Copy CLI',
-              onclick: async () => {
-                try { await navigator.clipboard.writeText(cli); } catch {}
-              },
-            })
-          )
+          el('div', { class: 'inspect-actions' }, smallButton('Copy prompt', () => this.onCopyPrompt?.()), smallButton('Copy CLI', copy))
         ),
-        el('pre', { class: 'inspect-code', text: cli })
+        el('pre', { class: 'inspect-code', text: command })
       );
-      this.inspectBody.append(cliCard);
+    }
 
-      const fileCount = Object.keys(files || {}).length;
-      if (fileCount) {
-        const fileCard = el('section', { class: 'inspect-card' },
-          el('h3', { text: `Starter Workspace Files (${fileCount})` }),
-          el('ul', { class: 'inspect-list' }, ...Object.keys(files).sort().map(name => el('li', { text: name })))
-        );
-        this.inspectBody.append(fileCard);
-      }
-
-      for (const tool of parsed.tools || []) {
-        const meta = [];
-        if (tool.index === 0) meta.push('Entry');
-        const { DIRECTIVES } = globalThis.GPTScriptLanguage;
-        for (const { field, label, value, default: initial } of DIRECTIVES) {
-          if (value === 'boolean' && tool[field] !== initial) meta.push(`${label}: ${tool[field]}`);
-        }
-        if (tool.modelName) meta.push(`Model: ${tool.modelName}`);
-        if (tool.temperature !== null) meta.push(`Temp: ${tool.temperature}`);
-        if (tool.kind !== 'prompt') meta.push(`#!${tool.interpreter}`);
-
-        const paramEntries = Object.entries(tool.params || {});
-        const card = el('section', { class: 'inspect-card' },
-          el('div', { class: 'inspect-card-head' },
-            el('h3', { text: tool.displayName }),
-            el('button', { type: 'button', class: 'small-btn', text: `Line ${tool.startLine}`, onclick: () => this.onJumpToLine?.(tool.startLine) })
-          ),
-          tool.description ? el('p', { class: 'inspect-desc', text: tool.description }) : null,
-          meta.length ? el('div', { class: 'inspect-tags' }, ...meta.map(m => el('span', { class: 'pill', text: m }))) : null,
-          paramEntries.length ? el('div', { class: 'inspect-section' },
-            el('strong', { text: 'Parameters:' }),
-            el('ul', { class: 'inspect-list' }, ...paramEntries.map(([k, v]) => el('li', { text: `${k}: ${v || '(no description)'}` })))
-          ) : null,
-          ...DIRECTIVES.filter(({ field, relation }) => relation && tool[field].length)
-            .map(({ field, label }) => el('p', { class: 'inspect-meta', text: `${label}: ${tool[field].map(ref => ref.raw).join(', ')}` }))
-        );
-        this.inspectBody.append(card);
-      }
+    _toolCard(tool) {
+      const { DIRECTIVES } = globalThis.GPTScriptLanguage;
+      const tags = [
+        tool.index === 0 && 'Entry',
+        ...DIRECTIVES.filter(({ field, value, default: initial }) => value === 'boolean' && tool[field] !== initial).map(({ field, label }) => `${label}: ${tool[field]}`),
+        tool.modelName && `Model: ${tool.modelName}`,
+        tool.temperature !== null && `Temp: ${tool.temperature}`,
+        tool.interpreter && `#!${tool.interpreter}`,
+      ].filter(Boolean);
+      const params = Object.entries(tool.params).map(([name, description]) => `${name}: ${description || '(no description)'}`);
+      const references = DIRECTIVES.filter(({ field, relation }) => relation && tool[field].length);
+      return section(
+        el('div', { class: 'inspect-card-head' },
+          el('h3', { text: tool.displayName }),
+          smallButton(`Line ${tool.startLine}`, () => this.onJumpToLine?.(tool.startLine))
+        ),
+        tool.description && el('p', { class: 'inspect-desc', text: tool.description }),
+        tags.length > 0 && el('div', { class: 'inspect-tags' }, ...tags.map(text => el('span', { class: 'pill', text }))),
+        params.length > 0 && el('div', { class: 'inspect-section' }, el('strong', { text: 'Parameters:' }), list(params)),
+        ...references.map(({ field, label }) => el('p', { class: 'inspect-meta', text: `${label}: ${tool[field].map(ref => ref.raw).join(', ')}` }))
+      );
     }
 
     clearRun() {
@@ -258,10 +298,9 @@
 
     /** What to do without a model: connect one, or take the prompt elsewhere. */
     _modelActions(settingsLabel) {
-      const button = (text, onclick) => el('button', { type: 'button', class: 'small-btn', text, onclick });
       return el('div', { class: 'empty-actions' },
-        button(settingsLabel, () => this.onOpenAiSettings?.()),
-        button('Copy assembled prompt', () => this.onCopyPrompt?.())
+        smallButton(settingsLabel, () => this.onOpenAiSettings?.()),
+        smallButton('Copy assembled prompt', () => this.onCopyPrompt?.())
       );
     }
 
@@ -282,149 +321,29 @@
 
     appendEvent(event) {
       if (this.traceList.querySelector('.empty-state')) this.traceList.replaceChildren();
+      SHOW[event.type]?.(this, event);
+      this._scrollBottom();
+    }
 
-      if (event.type === 'run-start') {
-        this.traceLog.push(`# Run: ${event.entry}`);
-        this.traceList.append(el('div', { class: 'trace-note', text: `Running ${event.entry}${event.isChat ? ' (Chat mode)' : ''}…` }));
+    /** Adds to what is shown and to the text that Copy and Download give. */
+    _trace(text, node) {
+      this.traceLog.push(text);
+      this.traceList.append(node);
+    }
+
+    /** Turns the reply that was streaming into the final one. */
+    _finishReply({ tool, text, usage, cost }) {
+      const reply = this.activeStreamNode;
+      this.activeStreamNode = null;
+      if (!reply) return;
+      if (globalThis.GPTScriptRuntime.extractToolCalls(text)) {
+        reply.card.remove(); // The tool calls are shown on their own.
         return;
       }
-
-      if (event.type === 'note') {
-        this.traceLog.push(`Note: ${event.text}`);
-        this.traceList.append(el('div', { class: 'trace-note', text: event.text }));
-        return;
-      }
-
-      if (event.type === 'context-result') {
-        this.traceLog.push(`## Context: ${event.tool}\n${event.output}`);
-        const details = el('details', { class: 'trace-card trace-context' },
-          el('summary', { text: `Context · ${event.tool}` }),
-          el('pre', { class: 'trace-pre', text: event.output })
-        );
-        this.traceList.append(details);
-        return;
-      }
-
-      if (event.type === 'tool-call') {
-        const argText = JSON.stringify(event.arguments || {}, null, 2);
-        this.traceLog.push(`## Tool call: ${event.name}\n${argText}`);
-        const details = el('details', { class: 'trace-card trace-tool', open: true },
-          el('summary', { text: `Tool call · ${event.name}` }),
-          el('pre', { class: 'trace-pre', text: argText })
-        );
-        this.traceList.append(details);
-        this._scrollBottom();
-        return;
-      }
-
-      if (event.type === 'tool-result') {
-        this.traceLog.push(`### Tool result (${event.name}):\n${event.output}`);
-        const details = el('details', { class: `trace-card ${event.failed ? 'trace-error' : 'trace-result'}` },
-          el('summary', { text: `${event.failed ? 'Tool error' : 'Tool result'} · ${event.name}` }),
-          el('pre', { class: 'trace-pre', text: String(event.output || '(empty)') })
-        );
-        this.traceList.append(details);
-        this._scrollBottom();
-        return;
-      }
-
-      if (event.type === 'tool-output') {
-        this.traceLog.push(`## ${event.tool} (${event.kind})\n${event.output}`);
-        const card = el('article', { class: 'trace-card trace-answer' },
-          el('div', { class: 'trace-head', text: `${event.tool} · ${globalThis.GPTScriptLanguage.shebangLabel(event.kind)}` }),
-          el('pre', { class: 'trace-pre', text: event.output || '(no output)' }),
-          event.stderr ? el('pre', { class: 'trace-pre trace-stderr', text: event.stderr }) : null
-        );
-        this.traceList.append(card);
-        this._scrollBottom();
-        return;
-      }
-
-      if (event.type === 'file-change') {
-        this.traceLog.push(`File ${event.action}: ${event.path}`);
-        const card = el('details', { class: 'trace-card trace-file' },
-          el('summary', { text: `Workspace ${event.action} · ${event.path}` }),
-          event.content != null ? el('pre', { class: 'trace-pre', text: event.content }) : null
-        );
-        this.traceList.append(card);
-        this._scrollBottom();
-        return;
-      }
-
-      if (event.type === 'chat-user') {
-        this.traceLog.push(`## User\n${event.text}`);
-        this.traceList.append(el('article', { class: 'trace-card trace-user' },
-          el('div', { class: 'trace-head', text: 'You' }),
-          el('pre', { class: 'trace-pre', text: event.text })
-        ));
-        this._scrollBottom();
-        return;
-      }
-
-      if (event.type === 'llm-start') {
-        const pre = el('pre', { class: 'trace-pre', text: '…' });
-        const card = el('article', { class: 'trace-card trace-answer' },
-          el('div', { class: 'trace-head', text: `${event.tool} · Step ${event.step}${event.model ? ` (${event.model})` : ''}` }),
-          pre
-        );
-        this.activeStreamNode = { card, pre };
-        this.traceList.append(card);
-        this._scrollBottom();
-        return;
-      }
-
-      if (event.type === 'llm-delta') {
-        if (this.activeStreamNode) {
-          this.activeStreamNode.pre.textContent = event.text;
-          this._scrollBottom();
-        }
-        return;
-      }
-
-      if (event.type === 'llm-end') {
-        const isToolCallJson = Boolean(globalThis.GPTScriptRuntime?.extractToolCalls(event.text));
-        if (this.activeStreamNode) {
-          if (isToolCallJson) {
-            // Collapse raw JSON tool-call dispatch since the formatted tool-call card follows
-            this.activeStreamNode.card.remove();
-          } else {
-            this.activeStreamNode.pre.textContent = event.text || '(empty response)';
-            const metaParts = [];
-            if (event.usage?.totalTokens != null) metaParts.push(`${event.usage.totalTokens} tokens`);
-            else if (event.usage?.outputTokens != null) metaParts.push(`${event.usage.inputTokens ?? 0} in / ${event.usage.outputTokens} out`);
-            if (typeof event.cost === 'number') metaParts.push(`$${event.cost.toFixed(4)}`);
-            if (metaParts.length) {
-              this.activeStreamNode.card.append(el('div', { class: 'trace-meta', text: metaParts.join(' · ') }));
-            }
-            this.traceLog.push(`## ${event.tool}\n${event.text}`);
-          }
-          this.activeStreamNode = null;
-        }
-        this._scrollBottom();
-        return;
-      }
-
-      if (event.type === 'run-done') {
-        this.lastOutputFiles = event.files || null;
-        if (this.applyFilesBtn && event.files && Object.keys(event.files).length > 0) {
-          this.applyFilesBtn.hidden = false;
-        }
-        return;
-      }
-
-      if (event.type === 'error') {
-        this.activeStreamNode = null;
-        this.traceLog.push(`Error: ${event.message}`);
-        const card = el('article', { class: 'trace-card trace-error' },
-          el('div', { class: 'trace-head', text: 'Execution stopped' }),
-          el('pre', { class: 'trace-pre', text: event.message })
-        );
-        if (event.offerSettings) {
-          card.append(this._modelActions('Open AI Settings'));
-        }
-        this.traceList.append(card);
-        this._scrollBottom();
-      }
+      reply.pre.textContent = text || '(empty response)';
+      const meta = describeUsage(usage, cost);
+      if (meta) reply.card.append(el('div', { class: 'trace-meta', text: meta }));
+      this.traceLog.push(`## ${tool}\n${text}`);
     }
 
     requestInlinePrompt(message, signal) {
