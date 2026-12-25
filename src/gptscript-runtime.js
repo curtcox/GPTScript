@@ -197,6 +197,9 @@
     };
   }
 
+  /** Marks a failure that the model settings can put right, such as a missing key or consent: its `needs` is 'model'. */
+  const needsModel = error => Object.assign(error, { needs: 'model' });
+
   function createRuntime({ parsed, input = '', files = {}, maxSteps = Limits.MAX_STEPS.default, generate, model = '', runJsTool, onEvent, onPrompt, fetch: fetchImpl, now } = {}) {
     if (!parsed || !parsed.entry) throw new Error('Cannot run an empty or invalid GPTScript.');
     const workspace = Workspace.createWorkspace(files, {
@@ -208,6 +211,7 @@
     const contextCache = new Map();
     const { args: entryArgs, rawText: entryRaw } = Parser.parseInputArgs(input, Object.keys(parsed.entry.params || {}));
     let totalSteps = 0;
+    const askModel = async request => generate(request);
 
     async function invokeTool(tool, args, rawInput, inheritedShared, signal, chatMessages = null) {
       if (signal?.aborted) throw signal.reason ?? new Error('Execution stopped.');
@@ -232,7 +236,7 @@
       }
 
       if (typeof generate !== 'function') {
-        throw new Error('No LLM model is connected. Open AI Settings to connect a provider or browser model, or use Copy Prompt.');
+        throw needsModel(new Error('No LLM model is connected. Open AI Settings to connect a provider or browser model, or use Copy Prompt.'));
       }
 
       const contextOutputs = await evaluateContextTools({
@@ -275,7 +279,7 @@
 
         onEvent?.({ type: 'llm-start', tool: tool.displayName, step: totalSteps, model: model || declaredModel });
         let streamed = '';
-        const response = await generate({
+        const response = await askModel({
           model: model || undefined,
           messages: messages.map(m => ({ role: m.role, content: m.content })),
           maxTokens: tool.maxTokens || 1536,
@@ -285,7 +289,7 @@
             streamed += chunk;
             onEvent?.({ type: 'llm-delta', tool: tool.displayName, step: totalSteps, chunk, text: streamed });
           },
-        });
+        }).catch(error => { throw needsModel(error); });
         const text = typeof response?.text === 'string' ? response.text : streamed;
         onEvent?.({
           type: 'llm-end',

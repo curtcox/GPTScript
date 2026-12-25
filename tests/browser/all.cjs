@@ -144,6 +144,27 @@ const { catalog } = require('../../src/examples.js');
     await page.waitForFunction(() => document.getElementById('run-trace').textContent.includes('Chat follow-up received: Great job!'));
     console.log('Multi-tool LLM execution and Chat: true follow-up passed');
 
+    // Opening another document ends the chat of the script it replaces, and clears the error of a link that failed
+    const resume = async () => {
+      await page.locator('#more-toggle').click();
+      await page.locator('#resume-work').click();
+      await page.locator('#restore-work').click();
+      await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Saved work restored'));
+    };
+    await resume();
+    assert.equal(await page.locator('#chat-composer').isVisible(), false);
+    assert.equal(await page.evaluate(() => GPTScriptOnline.editor.getValue()), chatScript);
+    await page.goto(base + '/?example=missing');
+    await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Sample not found'));
+    await resume();
+    const missing = await page.evaluate(async () => (await import('./vendor/fragment-kit-v0.12.1/src/index.js')).computeCID('x'.repeat(100)));
+    await context.route(url => url.pathname.includes(missing), route => route.fulfill({ status: 404, body: '' }));
+    await page.goto(base + '/#' + missing);
+    await page.locator('body[data-state="error"][data-ready="true"]').waitFor();
+    const failure = await page.evaluate(() => document.getElementById('hashbin-status').firstChild.textContent);
+    assert.ok(failure && (await page.locator('#status').textContent()).startsWith(failure), failure);
+    console.log('Opening a document ends the last one\'s chat and errors');
+
     // 4. Mobile layout check
     const mobilePage = await context.newPage({ viewport: { width: 390, height: 844 } });
     mobilePage.on('pageerror', err => pageErrors.push(err.message));

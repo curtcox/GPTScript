@@ -31,12 +31,14 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
       src/gptscript-document.js; the app, workspace, runtime and JS tool worker share it, samples go through sampleDocument. Adding a 65th file is now refused with a message.
     - [x] Generate src/examples.js from examples/*.gpt instead of keeping two hand-written copies ^examples-generated who:claude done:2026-12-24
       npm run examples writes src/examples.js from examples/catalog.json and examples/*.gpt; npm run check fails if it is stale.
-    - [/] Replace app.js's six cancel-and-apply sequences and loose state flags with one document-transition function; do it with or after the Fragment Kit v0.8.1 move ^doc-transition who:claude
+    - [x] Replace app.js's six cancel-and-apply sequences and loose state flags with one document-transition function; do it with or after the Fragment Kit v0.8.1 move ^doc-transition who:claude done:2026-12-24
       Should wait on ^kit-0.8.1, but after: can't name it: tasklines rejects dots in task names, so this note stands in for the dependency.
-    - [/] Typed error codes and load results in place of matching on message text (app.js needsModel regex, the 'Loaded from HashBin.' status comparison) ^typed-errors who:claude
-    - [ ] AGENTS.md rule that language vocabulary and document limits live only in their spec modules, with a test that fails on a second definition ^single-source-rule after:lang-spec,doc-limits
+      app.js leaveDocument then showDocument, for all six ways to open a document. This also ends the old script's chat and clears a failed link's error when a draft or library revision is opened (tests/browser/all.cjs).
+    - [x] Typed error codes and load results in place of matching on message text (app.js needsModel regex, the 'Loaded from HashBin.' status comparison) ^typed-errors who:claude done:2026-12-24
+      Runtime failures while asking the model carry needs: 'model'; HashBinPanel.load() in fragment-config.mjs returns { opened, message }. The kit's own errors are untyped, so they are typed by where they happen.
+    - [/] AGENTS.md rule that language vocabulary and document limits live only in their spec modules, with a test that fails on a second definition ^single-source-rule after:lang-spec,doc-limits who:claude
 - [ ] Identify and add tools to the build and release checks that would have flagged the 2026-12-20 review findings ^review-tooling
-  - [ ] Survey candidate tools for a build-free repo (jscpd, ESLint core and sonarjs rules, dependency-cruiser, others) and record which review finding each would have caught, in todo/review-tooling.md ^tooling-survey
+  - [/] Survey candidate tools for a build-free repo (jscpd, ESLint core and sonarjs rules, dependency-cruiser, others) and record which review finding each would have caught, in todo/review-tooling.md ^tooling-survey who:claude
   - [ ] Duplicate-code detection in npm run check, with a baseline that only goes down ^check-duplication after:tooling-survey
   - [ ] Lint for size, complexity, magic numbers and repeated literals in src/, with a baseline that only goes down ^check-lint after:tooling-survey
   - [ ] Lint rule forbidding control flow on display text: comparisons with textContent and regex tests of error messages ^check-text-control after:tooling-survey

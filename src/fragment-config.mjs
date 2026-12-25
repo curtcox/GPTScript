@@ -72,6 +72,25 @@ export class HashBinStore extends kit.HashBinStore {
   }
 }
 
+/** The kit's panel, whose load() also says whether the document opened and, if not, what it told the reader. */
+export class HashBinPanel extends kit.HashBinPanel {
+  constructor({ onLoad, ...options }) {
+    super({
+      ...options,
+      onLoad: async (value, cid) => {
+        await onLoad(value, cid);
+        this.opened = true;
+      },
+    });
+  }
+  async load(input) {
+    this.opened = false;
+    await super.load(input);
+    // The panel offers a report beside its own message; the first node is the message alone.
+    return { opened: this.opened, message: this.status.firstChild?.textContent ?? '' };
+  }
+}
+
 export const ShareLinks = {
   build: ({ url, run, view, ...doc }) => urlState.build(doc, { url, run, view }),
   parse: href => {

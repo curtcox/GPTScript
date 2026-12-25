@@ -103,3 +103,15 @@ test('assembleDryRunPrompt builds a copyable prompt with echo contexts and tool 
   assert.ok(dry.promptText.includes('a.txt'));
   assert.deepEqual(dry.callableTools, ['sys.read']);
 });
+
+test('marks failures the model settings can put right, and no others', async () => {
+  const prompt = Parser.parseGPTScript('Say hi.');
+  await assert.rejects(() => Runtime.createRuntime({ parsed: prompt }).run(), { needs: 'model' });
+  const refused = new Error('Any wording');
+  for (const generate of [async () => { throw refused; }, () => { throw refused; }]) {
+    await assert.rejects(() => Runtime.createRuntime({ parsed: prompt, generate }).run(), error => error === refused && error.needs === 'model');
+  }
+  const loop = Parser.parseGPTScript('Tools: sys.time.now\nLoop.');
+  const generate = async () => ({ text: '{"tool_calls":[{"name":"sys.time.now"}]}' });
+  await assert.rejects(() => Runtime.createRuntime({ parsed: loop, maxSteps: 1, generate }).run(), error => error.needs === undefined);
+});

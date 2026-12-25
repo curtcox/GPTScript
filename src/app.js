@@ -7,7 +7,6 @@ try { aiCallback = handleAiCallback(); } catch (error) { aiCallbackError = error
 
 import {
   RenderScheduler,
-  HashBinPanel,
   compactShell,
   createShell,
   mountMobileTabs,
@@ -25,6 +24,7 @@ import {
   type,
   urlState,
   HashBinDocuments,
+  HashBinPanel,
   HashBinStore,
   LZString,
   normalizeFiles,
@@ -194,19 +194,51 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
   function fingerprint() { return JSON.stringify(snapshot()); }
   function persist(edit = false) { drafts.attempt(snapshot(), edit === true); }
 
-  function apply(value) {
+  /* Changing which document the editor holds. Every way to open one calls leaveDocument, then showDocument. */
+
+  /** Makes whatever is still on its way for the current document too late to apply. `from`: the panel whose own load goes on. */
+  function supersede(from) {
+    navigationError = null;
+    urlState.cancel();
+    for (const source of [panel, libraryPanel]) if (source && source !== from) source.cancelLoad();
+    return ++navigationRevision;
+  }
+
+  /** Ends all work on the current document. A changed version of the same script keeps its run on screen. */
+  function leaveDocument({ from, keepRun = false } = {}) {
+    const revision = supersede(from);
+    scheduler.cancel();
     aiMount?.cancel();
     stopRun();
+    if (!keepRun) {
+      activeSession = null;
+      output.clearRun();
+    }
+    return revision;
+  }
+
+  /** Puts a document in the editor, without running it.
+   * cid: where HashBin has it. address: 'keep' the page's, 'replace' it with the document's own, or treat this as an 'edit'.
+   * record: how the library notes it, or null when it came from there. message: the status, instead of the analysis's.
+   * Returns when the library has noted it. */
+  function showDocument(value, { cid = null, address = 'replace', record = { record: false }, message } = {}) {
+    const { src, gptscript } = type.normalize(value);
     applying = true;
-    const normalized = type.normalize(value);
-    editor.setValue(normalized.src, -1);
-    $('script-input').value = normalized.gptscript.input;
-    activeFiles = { ...normalized.gptscript.files };
-    selectedFile = Object.keys(activeFiles).sort()[0] || '';
-    $('max-steps').value = String(normalized.gptscript.maxSteps);
+    editor.setValue(src, -1);
+    $('script-input').value = gptscript.input;
+    $('max-steps').value = String(gptscript.maxSteps);
+    activeFiles = { ...gptscript.files };
+    selectedFile = '';
     renderFileControls();
     applying = false;
     drafts.opened();
+    saved = cid ? { fingerprint: fingerprint(), link: urlState.link(location.href, cid) } : null;
+    if (address === 'edit') edited();
+    else if (address === 'replace') history.replaceState(null, '', shareURL());
+    scheduler.cancel();
+    analyzeCurrent();
+    if (message) status(message);
+    return record ? libraryPanel?.opened(value, record) : undefined;
   }
 
   const output = new OutputView($('output-pane'), {
@@ -377,8 +409,7 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
         state('error');
         recordStep('ran the script', { finished: false, ms: Math.round(performance.now() - started) });
         fail(err, 'Running the script', { instructions: true });
-        const needsModel = /No LLM model|Review and allow|Connect |API key|consent/i.test(err.message);
-        output.appendEvent({ type: 'error', message: err.message, offerSettings: needsModel });
+        output.appendEvent({ type: 'error', message: err.message, offerSettings: err.needs === 'model' });
       }
     } finally {
       if (activeController === controller) activeController = null;
@@ -408,7 +439,7 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
         state('error');
         recordStep('chatted with the script', { finished: false });
         fail(err, 'Chatting with the script', { instructions: true });
-        output.appendEvent({ type: 'error', message: err.message, offerSettings: true });
+        output.appendEvent({ type: 'error', message: err.message, offerSettings: err.needs === 'model' });
       }
     } finally {
       if (activeController === controller) activeController = null;
@@ -555,16 +586,9 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
     container: $('more'),
     getSnapshot: snapshot,
     getFingerprint: fingerprint,
-    async onLoad(value, cid) {
-      navigationRevision++;
-      urlState.cancel();
-      scheduler.cancel();
-      apply(value);
-      const link = cid ? urlState.link(location.href, cid) : links().href;
-      saved = cid ? { fingerprint: fingerprint(), link } : null;
-      history.replaceState(null, '', link);
-      await libraryPanel?.opened(value, cid ? { kind: 'cid', source: cid } : { record: false });
-      analyzeCurrent();
+    onLoad(value, cid) {
+      leaveDocument({ from: panel });
+      return showDocument(value, { cid, record: cid ? { kind: 'cid', source: cid } : { record: false } });
     },
     onDetached: result => { void libraryPanel?.published(result); },
     onSaved(cid, fp, link) {
@@ -596,13 +620,8 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
       container: document.querySelector('.toolbar'),
       drafts,
       onLoad: value => {
-        navigationRevision++;
-        panel.cancelLoad();
-        scheduler.cancel();
-        apply(value);
-        history.replaceState(null, '', links().href);
-        analyzeCurrent();
-        status('Library revision loaded — press Run (Ctrl+Enter).');
+        leaveDocument({ from: libraryPanel });
+        return showDocument(value, { record: null, message: 'Library revision loaded — press Run (Ctrl+Enter).' });
       },
     });
   }
@@ -616,11 +635,7 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
 
   function edited() {
     if (applying) return;
-    navigationError = null;
-    navigationRevision++;
-    urlState.cancel();
-    panel.cancelLoad();
-    libraryPanel?.cancelLoad();
+    supersede();
     libraryPanel?.changed();
     aiMount?.refreshSnapshot?.();
     persist(true);
@@ -645,15 +660,9 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
   });
 
   drafts.mount($('more'), value => {
-    panel.cancelLoad();
-    scheduler.cancel();
-    saved = null;
-    apply(value);
-    history.replaceState(null, '', links().fallback);
+    leaveDocument();
+    void showDocument(value, { message: 'Saved work restored — press Run.' });
     selectTab('code');
-    analyzeCurrent();
-    status('Saved work restored — press Run.');
-    void libraryPanel?.opened(value, { record: false });
   });
 
   // Mount Fragment Kit AI (Ask + Settings + Compare models; shared ai client runs .gpt scripts too)
@@ -667,57 +676,36 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
     status,
     onModelsChanged: () => void refreshModelSelect(),
     onApply: value => {
-      scheduler.cancel();
-      stopRun();
+      leaveDocument({ keepRun: true });
       runSuppressed = true;
-      apply(value);
-      edited();
-      scheduler.cancel();
-      analyzeCurrent();
-      status('AI change accepted — press Run (Ctrl+Enter).');
-      void libraryPanel?.opened(value, { record: false });
+      void showDocument(value, { address: 'edit', message: 'AI change accepted — press Run (Ctrl+Enter).' });
     },
   });
   await refreshModelSelect();
 
   async function openURL() {
-    aiMount?.cancel();
-    navigationError = null;
-    const ownRevision = ++navigationRevision;
-    urlState.cancel();
-    panel.cancelLoad();
-    libraryPanel?.cancelLoad();
-    scheduler.cancel();
-    stopRun();
-    activeSession = null;
+    const ownRevision = leaveDocument();
     saved = null;
-    output.clearRun();
     state('idle');
     try {
       const parsed = urlState.parse(location.href);
       recordStep('opened a script', { from: parsed.kind });
       runSuppressed = new URL(location.href).searchParams.get('run') === '0';
-      if (parsed?.kind === 'publish') {
+      if (parsed.kind === 'publish') {
         const result = await panel.published(location.hash);
         if (result?.snapshot && result.error) history.replaceState(null, '', urlState.build(result.snapshot).href);
+        analyzeCurrent();
       } else if (parsed.kind === 'source') {
-        apply(parsed.doc);
-        void libraryPanel?.opened(parsed.doc, { kind: 'link' });
+        void showDocument(parsed.doc, { address: 'keep', record: { kind: 'link' } });
       } else if (parsed.kind === 'example' || parsed.kind === 'none') {
         const sample = parsed.kind === 'example'
           ? GPTScriptExamples.catalog.find(item => item.id === parsed.id)
           : GPTScriptExamples.catalog[0];
         if (!sample) throw new Error('Sample not found. Open the Sample gallery to choose a script.');
-        const doc = sampleDocument(sample);
-        apply(doc);
-        void libraryPanel?.opened(doc, { record: false });
-        if (parsed.kind === 'example') history.replaceState(null, '', links().href);
-      }
-      if (parsed?.kind === 'cid') {
-        await panel.load(parsed.cid);
-        // The panel offers the report beside its own message; the first node is the message alone.
-        const message = panel.status.firstChild?.textContent ?? '';
-        if (ownRevision === navigationRevision && message !== 'Loaded from HashBin.') {
+        void showDocument(sampleDocument(sample), { address: parsed.kind === 'example' ? 'replace' : 'keep' });
+      } else if (parsed.kind === 'cid') {
+        const { opened, message } = await panel.load(parsed.cid);
+        if (!opened && ownRevision === navigationRevision) {
           navigationError = message;
           state('error');
           status(navigationError);
