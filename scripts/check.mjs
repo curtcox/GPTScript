@@ -42,6 +42,8 @@ const script = (path, ...args) => async () => {
 
 const checks = {
   syntax: checkSyntax,
+  lint: script('node_modules/eslint/bin/eslint.js', '.'),
+  duplication: script('node_modules/jscpd/run-jscpd.js', 'src', 'scripts', '--silent'),
   examples: script('scripts/render-examples.mjs', '--check'),
   previews: script('scripts/render-previews.mjs', '--check'),
   gallery: script('scripts/render-gallery.mjs', '--check'),
@@ -52,7 +54,7 @@ const checks = {
 
 const results = await Promise.all(Object.entries(checks).map(async ([name, check]) => {
   try { return { name, output: await check() }; }
-  catch (error) { return { name, failed: true, output: (error.stderr || error.message).trim() }; }
+  catch (error) { return { name, failed: true, output: [error.stdout, error.stderr || error.message].filter(Boolean).join('\n').trim() }; }
 }));
 
 for (const { name, failed, output } of results) {

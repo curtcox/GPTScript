@@ -1,0 +1,7 @@
+{
+  "minTokens": 40,
+  "minLines": 5,
+  "ignore": ["**/src/examples.js"],
+  "reporters": ["console"],
+  "exitCode": 1
+}

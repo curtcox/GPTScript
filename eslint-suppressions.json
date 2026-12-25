@@ -1,0 +1,112 @@
+{
+  "src/ai.mjs": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/app.js": {
+    "complexity": {
+      "count": 1
+    },
+    "local/no-repeated-literal": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    },
+    "no-magic-numbers": {
+      "count": 5
+    }
+  },
+  "src/domain-migration.js": {
+    "complexity": {
+      "count": 1
+    },
+    "no-magic-numbers": {
+      "count": 1
+    }
+  },
+  "src/export.js": {
+    "no-magic-numbers": {
+      "count": 2
+    }
+  },
+  "src/gptscript-graph.js": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-magic-numbers": {
+      "count": 30
+    }
+  },
+  "src/gptscript-parser.js": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-magic-numbers": {
+      "count": 3
+    }
+  },
+  "src/gptscript-runtime.js": {
+    "complexity": {
+      "count": 1
+    },
+    "local/no-repeated-literal": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 1
+    },
+    "no-magic-numbers": {
+      "count": 1
+    }
+  },
+  "src/gptscript-workspace.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-magic-numbers": {
+      "count": 1
+    }
+  },
+  "src/offline-ui.mjs": {
+    "local/no-repeated-literal": {
+      "count": 1
+    }
+  },
+  "src/output-view.js": {
+    "complexity": {
+      "count": 2
+    },
+    "local/no-repeated-literal": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-magic-numbers": {
+      "count": 1
+    }
+  }
+}

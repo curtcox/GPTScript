@@ -28,7 +28,9 @@ npm run examples            # Regenerate src/examples.js from examples/catalog.j
 npm run gallery:previews    # The same, then regenerate deterministic SVG previews
 npm run gallery             # Regenerate gallery/covers/*.png via Playwright
 npm run offline             # Regenerate offline-assets.js hashes after any shipped asset change
-npm run check               # JS syntax, previews, gallery, docs, offline hashes, Fragment Kit checks
+npm run lint                # ESLint; npm run lint:prune after fixing something in eslint-suppressions.json
+npm run duplication         # jscpd: no copied code in src/ and scripts/
+npm run check               # Both of these, JS syntax, previews, gallery, docs, offline hashes, Fragment Kit checks
 npx playwright install chromium firefox webkit
 npm run test:contracts      # Shared Fragment Kit v0.12.1 Playwright contract suite
 npm run test:ai             # Ask AI paste handoff, ai-suite.json references, chooser & callback checks

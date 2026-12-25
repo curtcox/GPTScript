@@ -9,6 +9,9 @@
     "test:contracts": "playwright test --config vendor/fragment-kit-v0.12.1/testing/playwright.config.js",
     "check": "node scripts/check.mjs && tasklines check --strict TASKS.md",
     "examples": "node scripts/render-examples.mjs",
+    "lint": "eslint .",
+    "lint:prune": "eslint . --prune-suppressions",
+    "duplication": "jscpd src scripts --no-tips",
     "gallery": "node scripts/render-gallery.mjs",
     "gallery:previews": "npm run examples && node scripts/render-previews.mjs",
     "docs": "node scripts/render-docs.mjs",
@@ -16,7 +19,11 @@
     "serve": "python3 -m http.server 8000"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@playwright/test": "1.64.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "jscpd": "5.4.4",
     "playwright": "1.64.1",
     "todo": "github:curtcox/todo#v0.1.0"
   }

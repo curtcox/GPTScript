@@ -39,14 +39,22 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
     - [x] AGENTS.md rule that language vocabulary and document limits live only in their spec modules, with a test that fails on a second definition ^single-source-rule after:lang-spec,doc-limits who:claude done:2026-12-24
       tests/single-source.test.js. Run on the code before 2026-12-24 it flags the copies in 9 files; it also found the inspector's own labels, now read from the table.
     All parts done 2026-12-24.
-- [ ] Identify and add tools to the build and release checks that would have flagged the 2026-12-20 review findings ^review-tooling
-  - [/] Survey candidate tools for a build-free repo (jscpd, ESLint core and sonarjs rules, dependency-cruiser, others) and record which review finding each would have caught, in todo/review-tooling.md ^tooling-survey who:claude
-  - [ ] Duplicate-code detection in npm run check, with a baseline that only goes down ^check-duplication after:tooling-survey
-  - [ ] Lint for size, complexity, magic numbers and repeated literals in src/, with a baseline that only goes down ^check-lint after:tooling-survey
-  - [ ] Lint rule forbidding control flow on display text: comparisons with textContent and regex tests of error messages ^check-text-control after:tooling-survey
-  - [ ] Module-boundary rules: engines never import app or UI code, and only fragment-config imports the vendored kit ^check-boundaries after:tooling-survey
-  - [ ] Run the new checks in CI and before release through npm run check, and document them in AGENTS.md Maintenance & Verification ^check-ci after:check-duplication,check-lint,check-text-control,check-boundaries
+- [x] Identify and add tools to the build and release checks that would have flagged the 2026-12-20 review findings ^review-tooling done:2026-12-24
+  - [x] Survey candidate tools for a build-free repo (jscpd, ESLint core and sonarjs rules, dependency-cruiser, others) and record which review finding each would have caught, in todo/review-tooling.md ^tooling-survey who:claude done:2026-12-24
+    todo/review-tooling.md: ESLint core with two rules of our own, and jscpd. sonarjs and dependency-cruiser were measured and left out.
+  - [x] Duplicate-code detection in npm run check, with a baseline that only goes down ^check-duplication after:tooling-survey who:claude done:2026-12-24
+    jscpd in npm run check. The clones in src/ are gone, so there is no baseline: any clone in src/ or scripts/ fails.
+  - [x] Lint for size, complexity, magic numbers and repeated literals in src/, with a baseline that only goes down ^check-lint after:tooling-survey who:claude done:2026-12-24
+    eslint.config.mjs; eslint-suppressions.json is the baseline. It counts findings per file, so a function already listed can still grow.
+  - [x] Lint rule forbidding control flow on display text: comparisons with textContent and regex tests of error messages ^check-text-control after:tooling-survey who:claude done:2026-12-24
+    local/no-text-control in eslint.config.mjs, tried on the review's own examples in tests/lint.test.js.
+  - [x] Module-boundary rules: engines never import app or UI code, and only fragment-config imports the vendored kit ^check-boundaries after:tooling-survey who:claude done:2026-12-24
+    ENGINES table and no-restricted-imports in eslint.config.mjs; the kit is imported by src/kit.mjs and kit-ai.mjs rather than fragment-config, so the gallery and offline pages do not load the app's config.
+  - [x] Run the new checks in CI and before release through npm run check, and document them in AGENTS.md Maintenance & Verification ^check-ci after:check-duplication,check-lint,check-text-control,check-boundaries who:claude done:2026-12-24
+    CI's unit job runs npm run check, and deploy needs it. AGENTS.md Maintenance 5.
+  All parts done 2026-12-24.
 - [ ] Global Tools references are not checked by the parser or drawn in the graph, though the runtime offers them: give the directive a relation ^global-tools-relation
+- [/] Shorten the functions listed in eslint-suppressions.json, starting with invokeTool, appendEvent, parseGPTScript and renderToolGraph ^shrink-suppressions who:claude
 
 ## Diagnostics
 

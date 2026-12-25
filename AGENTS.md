@@ -10,6 +10,8 @@ Static, build-free GitHub Pages browser IDE for [GPTScript](https://docs.gptscri
 - **Safe rendering & CSP.** Model outputs, tool results, and diagnostics use `textContent` / DOM nodes (never raw `innerHTML`). SVG graphs escape all text and validate numeric coordinates. Keep `sandboxBootstrapHash` in `fragment-kit.config.json` and `index.html` CSP in sync with `vendor/fragment-kit-v0.12.1/vendor/hashbin-sdk-v0.4.0.mjs`.
 - **Document envelope.** `format: "hashbin-diagram"`, `version: 1`, `type: "gptscript"`, `src`, `gptscript: { input, files, maxSteps }`. Storage keys use the `gptscriptonline:` prefix; caches use `gptscriptonline-`. `src/offline-extras.js` preserves `gptscriptonline-ai-models-*` caches across service worker updates.
 - **One definition each.** Directives, tool relations, `sys.*` tools and shebangs are defined only in `src/gptscript-language.js`; step, file and path limits only in `src/gptscript-document.js`. Add a directive or tool by adding a table entry, and read the tables everywhere else. `tests/single-source.test.js` fails on a second definition.
+- **Module boundaries.** Only `src/kit.mjs` and `src/kit-ai.mjs` import the vendored kit. The `src/gptscript-*.js` engines read only the engines listed for them in `ENGINES` in `eslint.config.mjs`, never the page or the app.
+- **Text is for people.** Never decide by comparing a message, `textContent` or a sentence: use a code, a flag or a returned result.
 - **One way to open a document.** Every path in `src/app.js` that puts another document in the editor calls `leaveDocument`, then `showDocument`.
 - **Dual deployment config.** `fragment-kit.config.json` configures `https://gptscript.hashbin.page/` with the `https://ai.hashbin.page/v0.4.0/` AI host and `https://curtcox.github.io/GPTScript/` (plus localhost) with `direct` session-only connections. Leave `hashbin-client-id` blank in `index.html` until registered; never invent a client ID.
 - **Fragment Kit immutability.** Keep `vendor/fragment-kit-v0.12.1/` unmodified. Reusable GitHub Actions workflows stay pinned at `@v2`.
@@ -20,7 +22,8 @@ Static, build-free GitHub Pages browser IDE for [GPTScript](https://docs.gptscri
 2. After editing `docs/*.md`, run `npm run docs`.
 3. After changing samples or graph layout, run `npm run gallery:previews && npm run gallery`.
 4. After changing any shipped file, run `npm run offline`, then `npm run check`.
-5. Run full test suites: `npm test`, `npm run check`, `npm run test:contracts`, `npm run test:ai`, and `FULL_GALLERY=1 npm run test:browser`.
+5. `npm run check` also runs ESLint (`npm run lint`) and jscpd (`npm run duplication`, no clones allowed), here, in CI and so before every release. `eslint-suppressions.json` lists what is still to fix and only shrinks: fix the code rather than suppress more, then run `npm run lint:prune`. Why these tools: [todo/review-tooling.md](todo/review-tooling.md).
+6. Run full test suites: `npm test`, `npm run check`, `npm run test:contracts`, `npm run test:ai`, and `FULL_GALLERY=1 npm run test:browser`.
 
 ## Work tracking
 
