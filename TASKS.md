@@ -61,7 +61,8 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
 - [ ] Add a LICENSE file with the MIT License for this app's own code (PRINCIPLES.md §2.1) ^add-license needs:legal who:curt
 - [ ] Decide whether #!node / #!js tools may use the network after Run: block it in src/gptscript-js-worker.js, or say before Run where data can go (PRINCIPLES.md §5.4) ^sandbox-network needs:decide who:curt
   Tested 2026-12-24 in Chromium: a tool's fetch POST reached a server on 127.0.0.1. Keys are not in the worker; the script's inputs and files are.
-- [ ] Generate the CSP in index.html and gallery.html from fragment-kit.config.json (PRINCIPLES.md §3.2.1) ^csp-from-config
+  2026-12-24: Curt chose to leave it for now; it stays declared as a deviation in AGENTS.md.
+- [/] Generate the CSP in index.html and gallery.html from fragment-kit.config.json (PRINCIPLES.md §3.2.1) ^csp-from-config who:claude
 - [ ] Serve .well-known/256t-app.json once the kit's registry has entries (PRINCIPLES.md §7.9.1) ^app-manifest
 
 ## Diagnostics
