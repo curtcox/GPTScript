@@ -1,8 +1,7 @@
 import js from '@eslint/js';
 import globals from 'globals';
 
-/* Lint rules, chosen in todo/review-tooling.md. eslint-suppressions.json holds what is still to fix: its counts may only
- * go down. After fixing one, run npm run lint:prune. */
+/* Lint rules, chosen in todo/review-tooling.md. Nothing is suppressed: fix the code. */
 
 const DISPLAY_TEXT = /^(?:textContent|innerText|innerHTML|message)$/;
 const isDisplayText = node => node?.type === 'ChainExpression' ? isDisplayText(node.expression)
@@ -95,7 +94,7 @@ export default [
       'max-lines-per-function': ['error', 100],
       'max-params': ['error', 4],
       'no-magic-numbers': ['error', { ignore: [-1, 0, 1, 2, 10, 100, 1000, 1024], ignoreDefaultValues: true }],
-      'no-restricted-imports': ['error', { patterns: [{ group: ['**/vendor/**'], message: 'Import Fragment Kit from kit.mjs or kit-ai.mjs.' }] }],
+      'no-restricted-imports': ['error', { patterns: [{ group: ['**/vendor/**'], message: 'Import Fragment Kit from kit.mjs or kit-ai.mjs.' }, { group: ['**/app.js'], message: 'app.js connects the modules; give the module a callback instead.' }] }],
     },
   },
   {

@@ -51,14 +51,6 @@ export const sampleDocument = ({ src, input, files }) => type.normalize({ src, g
 
 export const urlState = kit.createUrlState({ config, type });
 
-export const HashBinDocuments = {
-  ...urlState.documents,
-  MAX_BYTES: config.maxBytes,
-  link: urlState.link,
-  ...Object.fromEntries(['bytes', 'encode64', 'decode64', 'isCID', 'cidLength', 'verify'].map(key => [key, kit[key]])),
-  cid: value => kit.cid(value, config.allowedHosts),
-};
-
 export function publishTransactions(storage) {
   if (!storage) return undefined;
   return kit.createStorage({ prefix: config.storagePrefix, storage });
@@ -90,8 +82,3 @@ export class HashBinPanel extends kit.HashBinPanel {
     return { opened: this.opened, message: this.status.firstChild?.textContent ?? '' };
   }
 }
-
-export const LZString = {
-  compressToEncodedURIComponent: kit.compress,
-  decompressFromEncodedURIComponent: kit.decompress,
-};

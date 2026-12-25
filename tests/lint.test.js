@@ -39,6 +39,10 @@ test('only kit.mjs and kit-ai.mjs import the vendored kit', async () => {
   assert.deepEqual(await rules('src/kit.mjs', code), []);
 });
 
+test('page modules are given callbacks and never import the app', async () => {
+  assert.deepEqual(await rules('src/x.mjs', "export * from './app.js';"), ['no-restricted-imports']);
+});
+
 test('size, unnamed numbers and repeated text are limited', async () => {
   const branches = Array.from({ length: 16 }, (_, i) => `if (location.hash === 'a${i}') location.reload();`).join('\n');
   assert.deepEqual(await rules('src/x.js', `window.f = () => {\n${branches}\n};`), ['complexity']);

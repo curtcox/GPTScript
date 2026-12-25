@@ -54,7 +54,8 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
     CI's unit job runs npm run check, and deploy needs it. AGENTS.md Maintenance 5.
   All parts done 2026-12-24.
 - [ ] Global Tools references are not checked by the parser or drawn in the graph, though the runtime offers them: give the directive a relation ^global-tools-relation
-- [/] Shorten the functions listed in eslint-suppressions.json, starting with invokeTool, appendEvent, parseGPTScript and renderToolGraph ^shrink-suppressions who:claude
+- [x] Shorten the functions listed in eslint-suppressions.json, starting with invokeTool, appendEvent, parseGPTScript and renderToolGraph ^shrink-suppressions who:claude done:2026-12-24
+  No suppressions left, eslint-suppressions.json removed. Engines: identical to the old ones over 12,008 scripts and 8,000 scripted-model runs. app.js went from 741 lines to under 400, in eleven modules, checked by the full browser suites.
 
 ## Diagnostics
 

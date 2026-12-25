@@ -22,8 +22,8 @@ A test that knows the vocabulary does not.
 
 ## Chosen
 
-- **ESLint core** (`eslint`, `@eslint/js`, `globals`). `eslint-suppressions.json` is its own baseline: a new violation fails,
-  and so does a suppression that is no longer needed, so the counts only go down.
+- **ESLint core** (`eslint`, `@eslint/js`, `globals`). It began with a baseline of the functions still to
+  shorten, `eslint-suppressions.json`. That is fixed and gone (2026-12-24), so any violation fails.
 - **jscpd.** It found five clones before the fixes, none of them a review finding, but one copy in `src/app.js` hid a real
   defect. The clones are fixed, so it runs with no baseline: any clone fails.
 - **Rules of our own**, in `eslint.config.mjs`, for control flow on display text and for repeated literals.

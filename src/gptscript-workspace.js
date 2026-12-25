@@ -81,9 +81,8 @@
       files.set(sanitizePath(key), String(value ?? ''));
     }
     const fetchImpl = options.fetch || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
+    const { onPrompt, onChange } = options;
     const promptQueue = [...(options.promptLines || [])];
-    const onPrompt = options.onPrompt || null;
-    const onChange = options.onChange || null;
 
     function snapshot() {
       const out = {};

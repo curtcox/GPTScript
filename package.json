@@ -10,7 +10,6 @@
     "check": "node scripts/check.mjs && tasklines check --strict TASKS.md",
     "examples": "node scripts/render-examples.mjs",
     "lint": "eslint .",
-    "lint:prune": "eslint . --prune-suppressions",
     "duplication": "jscpd src scripts --no-tips",
     "gallery": "node scripts/render-gallery.mjs",
     "gallery:previews": "npm run examples && node scripts/render-previews.mjs",
