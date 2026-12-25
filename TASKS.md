@@ -16,7 +16,7 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
 - [ ] HashBin client ID in `index.html`, then `npm run offline` and a live save test ^hashbin-client-id
   - [ ] Register GPTScript Online on HashBin for `https://gptscript.hashbin.page/`, and give the public client ID ^register-hashbin needs:ops who:curt #external
 - [x] Move from Fragment Kit v0.5.0 to v0.8.1, the version the rest of the fleet pins ^kit-0.8.1 done:2026-12-24
-  The app has pinned Fragment Kit v0.12.1 since 2026-12-23 (d8689b4), past v0.8.1. The vendor/fragment-kit-v0.5.0 folder is unused, matches its own manifest, and waits for the owner's word to delete it.
+  The app has pinned Fragment Kit v0.12.1 since 2026-12-23 (d8689b4), past v0.8.1. The unused vendor/fragment-kit-v0.5.0 folder was deleted on 2026-12-24 with Curt's approval.
 - [x] Audit against PRINCIPLES.md and declare the deviations in AGENTS.md, as the fleet audit of 2026-12-09 did for the other apps ^principles-audit who:claude done:2026-12-24
   - [x] Fix the DRY and module-barrier findings of the 2026-12-20 architecture review ^dry-fixes done:2026-12-24
     - [x] One declarative GPTScript language spec module that every other copy reads ^lang-spec done:2026-12-24
