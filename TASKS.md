@@ -18,7 +18,7 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
 - [x] Move from Fragment Kit v0.5.0 to v0.8.1, the version the rest of the fleet pins ^kit-0.8.1 done:2026-12-24
   The app has pinned Fragment Kit v0.12.1 since 2026-12-23 (d8689b4), past v0.8.1. The vendor/fragment-kit-v0.5.0 folder is unused, matches its own manifest, and waits for the owner's word to delete it.
 - [ ] Audit against PRINCIPLES.md and declare the deviations in AGENTS.md, as the fleet audit of 2026-12-09 did for the other apps ^principles-audit
-  - [ ] Fix the DRY and module-barrier findings of the 2026-12-20 architecture review ^dry-fixes
+  - [x] Fix the DRY and module-barrier findings of the 2026-12-20 architecture review ^dry-fixes done:2026-12-24
     - [x] One declarative GPTScript language spec module that every other copy reads ^lang-spec done:2026-12-24
       - [x] Directive table (name, aliases, value type, default, validator) feeding the parser defaults, list/boolean handling, Ace highlighting, autocomplete and the Ask AI description ^lang-directives who:claude done:2026-12-24
         src/gptscript-language.js DIRECTIVES; parser, Ace mode, completions and Ask AI read it. 12,000 random scripts parse and draw as before (compared with the previous parser).
@@ -36,7 +36,9 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
       app.js leaveDocument then showDocument, for all six ways to open a document. This also ends the old script's chat and clears a failed link's error when a draft or library revision is opened (tests/browser/all.cjs).
     - [x] Typed error codes and load results in place of matching on message text (app.js needsModel regex, the 'Loaded from HashBin.' status comparison) ^typed-errors who:claude done:2026-12-24
       Runtime failures while asking the model carry needs: 'model'; HashBinPanel.load() in fragment-config.mjs returns { opened, message }. The kit's own errors are untyped, so they are typed by where they happen.
-    - [/] AGENTS.md rule that language vocabulary and document limits live only in their spec modules, with a test that fails on a second definition ^single-source-rule after:lang-spec,doc-limits who:claude
+    - [x] AGENTS.md rule that language vocabulary and document limits live only in their spec modules, with a test that fails on a second definition ^single-source-rule after:lang-spec,doc-limits who:claude done:2026-12-24
+      tests/single-source.test.js. Run on the code before 2026-12-24 it flags the copies in 9 files; it also found the inspector's own labels, now read from the table.
+    All parts done 2026-12-24.
 - [ ] Identify and add tools to the build and release checks that would have flagged the 2026-12-20 review findings ^review-tooling
   - [/] Survey candidate tools for a build-free repo (jscpd, ESLint core and sonarjs rules, dependency-cruiser, others) and record which review finding each would have caught, in todo/review-tooling.md ^tooling-survey who:claude
   - [ ] Duplicate-code detection in npm run check, with a baseline that only goes down ^check-duplication after:tooling-survey

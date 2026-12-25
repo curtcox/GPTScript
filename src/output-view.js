@@ -214,8 +214,10 @@
       for (const tool of parsed.tools || []) {
         const meta = [];
         if (tool.index === 0) meta.push('Entry');
-        if (tool.chat) meta.push('Chat: true');
-        if (tool.jsonResponse) meta.push('JSON Response');
+        const { DIRECTIVES } = globalThis.GPTScriptLanguage;
+        for (const { field, label, value, default: initial } of DIRECTIVES) {
+          if (value === 'boolean' && tool[field] !== initial) meta.push(`${label}: ${tool[field]}`);
+        }
         if (tool.modelName) meta.push(`Model: ${tool.modelName}`);
         if (tool.temperature !== null) meta.push(`Temp: ${tool.temperature}`);
         if (tool.kind !== 'prompt') meta.push(`#!${tool.interpreter}`);
@@ -232,8 +234,8 @@
             el('strong', { text: 'Parameters:' }),
             el('ul', { class: 'inspect-list' }, ...paramEntries.map(([k, v]) => el('li', { text: `${k}: ${v || '(no description)'}` })))
           ) : null,
-          tool.tools.length ? el('p', { class: 'inspect-meta', text: 'Tools: ' + tool.tools.map(t => t.raw).join(', ') }) : null,
-          tool.context.length ? el('p', { class: 'inspect-meta', text: 'Context: ' + tool.context.map(t => t.raw).join(', ') }) : null
+          ...DIRECTIVES.filter(({ field, relation }) => relation && tool[field].length)
+            .map(({ field, label }) => el('p', { class: 'inspect-meta', text: `${label}: ${tool[field].map(ref => ref.raw).join(', ')}` }))
         );
         this.inspectBody.append(card);
       }
