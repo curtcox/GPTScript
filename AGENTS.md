@@ -29,8 +29,6 @@ it here once approved (PRINCIPLES.md §13).
 
 From the first audit, on 2026-12-24. Each entry is backed by evidence in this repository. Remove an entry when it is fixed.
 
-- **§2.1** There is no `LICENSE` file for this app's own code, only those of the code it includes. Plan: the owner adds
-  the MIT License. Task: `^add-license`.
 - **§5.4** After Run, a `#!node` / `#!js` tool can send data to any `https:` host and to services on the reader's own
   computer: its worker keeps `fetch` and `WebSocket`, and inherits `connect-src https: http://localhost:*
   http://127.0.0.1:*` from `index.html`. Opening a link runs nothing, and keys never reach the worker, but the script's

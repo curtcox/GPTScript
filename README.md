@@ -58,4 +58,6 @@ To enable GitHub Pages: open **Settings → Pages → Source → GitHub Actions*
 
 ## Credits & Licenses
 
+GPTScript Online's own code is under the [MIT License](LICENSE). The code it includes keeps its own licenses.
+
 Editor and interface lineage comes from GraphvizOnline and [PythonOnline](https://github.com/curtcox/PythonOnline). See [LICENSE-graphvizonline](LICENSE-graphvizonline), [LICENSE-svg-pan-zoom](LICENSE-svg-pan-zoom), [ace/LICENSE](ace/LICENSE), and [vendor/fragment-kit-v0.12.1/LICENSE](vendor/fragment-kit-v0.12.1/LICENSE). GPTScript Online is an unofficial community browser tool and is not affiliated with Acorn Labs / Obot AI.

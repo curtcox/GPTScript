@@ -58,7 +58,8 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
   Global Tools has a relation (kind global-tool, gives global), so its references are checked and drawn; tests/graph.test.js. An undefined one is now an error, as in Tools.
 - [x] Shorten the functions listed in eslint-suppressions.json, starting with invokeTool, appendEvent, parseGPTScript and renderToolGraph ^shrink-suppressions who:claude done:2026-12-24
   No suppressions left, eslint-suppressions.json removed. Engines: identical to the old ones over 12,008 scripts and 8,000 scripted-model runs. app.js went from 741 lines to under 400, in eleven modules, checked by the full browser suites.
-- [ ] Add a LICENSE file with the MIT License for this app's own code (PRINCIPLES.md §2.1) ^add-license needs:legal who:curt
+- [x] Add a LICENSE file with the MIT License for this app's own code (PRINCIPLES.md §2.1) ^add-license needs:legal who:curt,claude done:2026-12-24
+  LICENSE is the MIT text the sibling apps use. Curt approved it on 2026-12-24 and asked Claude to add it, so --force was used to take over the task. Deviation removed from AGENTS.md.
 - [ ] Decide whether #!node / #!js tools may use the network after Run: block it in src/gptscript-js-worker.js, or say before Run where data can go (PRINCIPLES.md §5.4) ^sandbox-network needs:decide who:curt
   Tested 2026-12-24 in Chromium: a tool's fetch POST reached a server on 127.0.0.1. Keys are not in the worker; the script's inputs and files are.
   2026-12-24: Curt chose to leave it for now; it stays declared as a deviation in AGENTS.md.

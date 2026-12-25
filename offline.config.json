@@ -1,6 +1,7 @@
 {
   "prefix": "gptscriptonline",
   "files": [
+    "LICENSE",
     "LICENSE-graphvizonline",
     "LICENSE-svg-pan-zoom",
     "ace",
