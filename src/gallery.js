@@ -1,5 +1,5 @@
-import { mountGallery, createStorage } from '../vendor/fragment-kit-v0.12.1/src/index.js';
-import { createAi, createAiSettings, createSampleChooser, handleAiCallback } from '../vendor/fragment-kit-v0.12.1/src/ai/index.js';
+import { mountGallery, createStorage } from './kit.mjs';
+import { createAi, createAiSettings, createSampleChooser, handleAiCallback } from './kit-ai.mjs';
 import { urlState, config, type, sampleDocument } from './fragment-config.mjs';
 
 const container = document.getElementById('gallery');

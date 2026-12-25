@@ -150,6 +150,7 @@ const { catalog } = require('../../src/examples.js');
       await page.locator('#resume-work').click();
       await page.locator('#restore-work').click();
       await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Saved work restored'));
+      await page.keyboard.press('Escape'); // The More drawer stays open
     };
     await resume();
     assert.equal(await page.locator('#chat-composer').isVisible(), false);
@@ -164,6 +165,27 @@ const { catalog } = require('../../src/examples.js');
     const failure = await page.evaluate(() => document.getElementById('hashbin-status').firstChild.textContent);
     assert.ok(failure && (await page.locator('#status').textContent()).startsWith(failure), failure);
     console.log('Opening a document ends the last one\'s chat and errors');
+
+    // A run that something newer replaced says nothing more; Stop says so
+    await page.goto(base + '/?run=0');
+    await page.locator('body[data-ready="true"]').waitFor();
+    const running = () => page.locator('body[data-state="running"]').waitFor();
+    await page.evaluate(() => GPTScriptOnline.editor.setValue('#!node\nawait new Promise(() => {});', -1));
+    await page.locator('#run').click();
+    await running();
+    await page.locator('#run').click();
+    await page.waitForTimeout(100);
+    await running();
+    assert.equal(await page.locator('#stop').isEnabled(), true, 'the second run can be stopped');
+    await resume();
+    await page.waitForTimeout(100);
+    assert.match(await page.locator('#status').textContent(), /^Saved work restored/);
+    await page.locator('#run').click();
+    await running();
+    await page.locator('#stop').click();
+    await page.waitForFunction(() => document.getElementById('status').textContent === 'Stopped');
+    assert.equal(await page.locator('#stop').isEnabled(), false);
+    console.log('Replaced and stopped runs report correctly');
 
     // 4. Mobile layout check
     const mobilePage = await context.newPage({ viewport: { width: 390, height: 844 } });

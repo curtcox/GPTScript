@@ -1,9 +1,4 @@
-:root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #1b2540; background: #f6f7fb; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-a { color: #2f4cb8; }
-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 5vw; border-bottom: 1px solid #d9dfec; background: #ffffff; }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1b2540; font-size: 20px; font-weight: 750; }
+@import url("page.css");
 main { max-width: 820px; margin: auto; padding: 45px 28px 70px; line-height: 1.7; font-size: 16px; }
 h1 { font-size: clamp(28px, 5vw, 42px); letter-spacing: -0.03em; line-height: 1.2; margin: 0 0 20px; }
 h2 { font-size: 23px; letter-spacing: -0.02em; margin: 40px 0 12px; }
@@ -17,6 +12,4 @@ th, td { border: 1px solid #d9dfec; padding: 9px 12px; text-align: left; vertica
 th { background: #eef2ff; }
 @media (max-width: 600px) {
   main { padding: 28px 16px 50px; }
-  header { padding: 14px 16px; }
-  header > a:last-child { font-size: 13px; }
 }

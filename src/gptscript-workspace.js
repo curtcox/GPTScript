@@ -128,7 +128,7 @@
         response = await fetchImpl(parsed.href, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
       } catch (err) {
         if (signal?.aborted) throw err;
-        throw new Error(`Failed to fetch ${parsed.href} (the target site may block browser CORS requests).`);
+        throw new Error(`Failed to fetch ${parsed.href} (the target site may block browser CORS requests).`, { cause: err });
       }
       if (!response.ok) throw new Error(`HTTP ${response.status} fetching ${parsed.href}.`);
       const text = await response.text();

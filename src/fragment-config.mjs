@@ -1,4 +1,4 @@
-import * as kit from '../vendor/fragment-kit-v0.12.1/src/index.js';
+import * as kit from './kit.mjs';
 import './gptscript-document.js';
 import appConfig from '../fragment-kit.config.json' with { type: 'json' };
 
@@ -91,19 +91,7 @@ export class HashBinPanel extends kit.HashBinPanel {
   }
 }
 
-export const ShareLinks = {
-  build: ({ url, run, view, ...doc }) => urlState.build(doc, { url, run, view }),
-  parse: href => {
-    const intent = urlState.parse(href);
-    return intent.kind === 'none' ? null : { ...intent, ...intent.doc };
-  },
-};
-
 export const LZString = {
   compressToEncodedURIComponent: kit.compress,
   decompressFromEncodedURIComponent: kit.decompress,
 };
-
-export { ShareClient } from '../vendor/fragment-kit-v0.12.1/src/index.js';
-
-export const loadExecutionSDK = () => import('../vendor/fragment-kit-v0.12.1/vendor/hashbin-sdk-v0.4.0.mjs?execution');

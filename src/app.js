@@ -1,5 +1,5 @@
 import { mountGPTScriptAi } from './ai.mjs';
-import { handleAiCallback } from '../vendor/fragment-kit-v0.12.1/src/ai/index.js';
+import { handleAiCallback } from './kit-ai.mjs';
 
 let aiCallback = false;
 let aiCallbackError;
@@ -16,7 +16,8 @@ import {
   createLibraryPanel,
   showFailure,
   recordStep,
-} from '../vendor/fragment-kit-v0.12.1/src/index.js';
+  loadExecutionSDK,
+} from './kit.mjs';
 import { mountPhoneToolbar } from './phone-toolbar.js';
 import GPTScriptDrafts from './editor-drafts.mjs';
 import {
@@ -29,7 +30,6 @@ import {
   LZString,
   normalizeFiles,
   sampleDocument,
-  loadExecutionSDK,
 } from './fragment-config.mjs';
 
 Object.assign(globalThis, { HashBinDocuments, LZString });
@@ -48,6 +48,7 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
   const fail = (error, doing, options) => showFailure($('status'), error, { doing, ...options });
   const storage = kind => { try { return window[kind]; } catch { return undefined; } };
   const local = storage('localStorage');
+  const count = (number, thing) => `${number} ${thing}${number === 1 ? '' : 's'}`;
 
   let aiMount = null;
   let navigationRevision = 0;
@@ -151,7 +152,7 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
     const hasInput = Boolean($('script-input').value.trim());
     const parts = [];
     if (hasInput) parts.push('input');
-    if (fileCount) parts.push(`${fileCount} file${fileCount === 1 ? '' : 's'}`);
+    if (fileCount) parts.push(count(fileCount, 'file'));
     $('input-count').textContent = parts.length ? parts.join(' · ') : 'empty';
   }
 
@@ -293,10 +294,10 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
       const warnCount = parsed.diagnostics.filter(d => d.severity === 'warning').length;
       if (errCount) {
         state('error');
-        status(`${errCount} parse error${errCount === 1 ? '' : 's'} · ${parsed.tools.length} tool${parsed.tools.length === 1 ? '' : 's'}`);
+        status(`${count(errCount, 'parse error')} · ${count(parsed.tools.length, 'tool')}`);
       } else {
         state('idle');
-        status(`Ready · ${parsed.tools.length} tool${parsed.tools.length === 1 ? '' : 's'}${warnCount ? ` · ${warnCount} note${warnCount === 1 ? '' : 's'}` : ''} — press Run`);
+        status(`Ready · ${count(parsed.tools.length, 'tool')}${warnCount ? ` · ${count(warnCount, 'note')}` : ''} — press Run`);
       }
     }
     return parsed;
@@ -325,13 +326,52 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
     if (usable.some(m => m.ref === prev)) select.value = prev;
   }
 
+  /** Stops the run and forgets it: whatever it still does, it no longer says so. For the Stop button, use `stop`. */
   function stopRun() {
-    if (activeController) {
-      activeController.abort(new Error('Stopped by user.'));
-      activeController = null;
-    }
+    stop();
+    activeController = null;
     $('stop').disabled = true;
     output.setChatActive(Boolean(activeSession?.isChat), false);
+  }
+
+  function stop() { activeController?.abort(new Error('Stopped by user.')); }
+
+  /** Does work that Stop can end, showing that it runs and how it failed. `step` and `doing` name it in a problem report.
+   * Resolves with its result and duration, or null if it failed, was stopped, or something newer took its place. */
+  async function whileRunning({ message, step, doing }, work) {
+    const controller = new AbortController();
+    const current = () => activeController === controller;
+    activeController = controller;
+    $('stop').disabled = false;
+    output.setChatActive(Boolean(activeSession?.isChat), true);
+    state('running');
+    status(message);
+    const started = performance.now();
+    const elapsed = () => Math.round(performance.now() - started);
+    try {
+      const result = await work(controller.signal);
+      if (!current()) return null;
+      const ms = elapsed();
+      recordStep(step, { finished: true, ms });
+      state('done');
+      return { result, ms };
+    } catch (err) {
+      if (!current()) return null;
+      if (controller.signal.aborted) {
+        state('idle');
+        status('Stopped');
+        recordStep('stopped the script');
+        output.appendEvent({ type: 'note', text: 'Execution stopped.' });
+      } else {
+        state('error');
+        recordStep(step, { finished: false, ms: elapsed() });
+        fail(err, doing, { instructions: true });
+        output.appendEvent({ type: 'error', message: err.message, offerSettings: err.needs === 'model' });
+      }
+      return null;
+    } finally {
+      if (current()) stopRun();
+    }
   }
 
   async function copyAssembledPrompt() {
@@ -365,12 +405,6 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
     output.beginRun();
     selectTab('output');
 
-    const controller = new AbortController();
-    activeController = controller;
-    $('stop').disabled = false;
-    state('running');
-    status('Running GPTScript…');
-
     const selectedModel = $('run-model')?.value || '';
     const generateFn = aiMount?.ai && selectedModel
       ? req => aiMount.ai.generate({ ...req, model: selectedModel })
@@ -390,66 +424,21 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
     });
 
     activeSession = runtime.isChat ? runtime : null;
-    output.setChatActive(runtime.isChat, true);
-    const started = performance.now();
-
-    try {
-      const result = await runtime.run(controller.signal);
-      const elapsed = ((performance.now() - started) / 1000).toFixed(2);
-      recordStep('ran the script', { finished: true, steps: result.steps || 1, ms: Math.round(performance.now() - started) });
-      state('done');
-      status(runtime.isChat ? `Chat ready (${elapsed} s)` : `Finished in ${elapsed} s (${result.steps || 1} step${result.steps === 1 ? '' : 's'})`);
-    } catch (err) {
-      if (controller.signal.aborted) {
-        state('idle');
-        status('Stopped');
-        recordStep('stopped the script');
-        output.appendEvent({ type: 'note', text: 'Execution stopped.' });
-      } else {
-        state('error');
-        recordStep('ran the script', { finished: false, ms: Math.round(performance.now() - started) });
-        fail(err, 'Running the script', { instructions: true });
-        output.appendEvent({ type: 'error', message: err.message, offerSettings: err.needs === 'model' });
-      }
-    } finally {
-      if (activeController === controller) activeController = null;
-      $('stop').disabled = true;
-      output.setChatActive(Boolean(activeSession?.isChat), false);
-    }
+    const done = await whileRunning({ message: 'Running GPTScript…', step: 'ran the script', doing: 'Running the script' }, signal => runtime.run(signal));
+    if (!done) return;
+    const time = `${(done.ms / 1000).toFixed(2)} s`;
+    status(runtime.isChat ? `Chat ready (${time})` : `Finished in ${time} (${count(done.result.steps || 1, 'step')})`);
   }
 
   async function sendChatMessage(text) {
-    if (!activeSession || activeController) return;
-    const controller = new AbortController();
-    activeController = controller;
-    $('stop').disabled = false;
-    output.setChatActive(true, true);
-    state('running');
-    status('Waiting for reply…');
-    try {
-      await activeSession.sendChat(text, controller.signal);
-      state('done');
-      recordStep('chatted with the script', { finished: true });
-      status('Chat ready');
-    } catch (err) {
-      if (controller.signal.aborted) {
-        state('idle');
-        status('Stopped');
-      } else {
-        state('error');
-        recordStep('chatted with the script', { finished: false });
-        fail(err, 'Chatting with the script', { instructions: true });
-        output.appendEvent({ type: 'error', message: err.message, offerSettings: err.needs === 'model' });
-      }
-    } finally {
-      if (activeController === controller) activeController = null;
-      $('stop').disabled = true;
-      output.setChatActive(true, false);
-    }
+    const session = activeSession;
+    if (!session || activeController) return;
+    const done = await whileRunning({ message: 'Waiting for reply…', step: 'chatted with the script', doing: 'Chatting with the script' }, signal => session.sendChat(text, signal));
+    if (done) status('Chat ready');
   }
 
   $('run').onclick = () => void runScript();
-  $('stop').onclick = () => stopRun();
+  $('stop').onclick = stop;
   editor.commands.addCommand({
     name: 'run-gptscript',
     bindKey: { win: 'Ctrl-Enter', mac: 'Command-Enter|Ctrl-Enter' },
@@ -744,7 +733,7 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
     output,
     snapshot,
     run: runScript,
-    stop: stopRun,
+    stop,
     selectTab,
     ai: aiMount,
     getParsed: () => lastParsed,

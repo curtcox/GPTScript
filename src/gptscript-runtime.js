@@ -150,7 +150,7 @@
     return body || 'Proceed.';
   }
 
-  async function evaluateContextTools({ parsed, tool, args, workspace, cache, runTool, onEvent, signal }) {
+  async function evaluateContextTools({ parsed, tool, args, cache, runTool, onEvent, signal }) {
     const chain = collectContextChain(parsed, tool);
     const outputs = [];
     for (const ctxTool of chain) {
@@ -243,7 +243,6 @@
         parsed,
         tool,
         args,
-        workspace,
         cache: contextCache,
         runTool: (t, a, r, s) => invokeTool(t, a, r, s, signal),
         onEvent,
@@ -347,26 +346,30 @@
       }
     }
 
+    const isChat = Boolean(parsed.entry.chat);
     const chatMessages = [];
+
+    async function runEntry(signal) {
+      const output = await invokeTool(parsed.entry, entryArgs, entryRaw, [], signal, isChat ? chatMessages : null);
+      const result = { output, files: workspace.snapshot(), steps: totalSteps };
+      onEvent?.({ type: 'run-done', ...result });
+      return result;
+    }
 
     return {
       workspace,
-      isChat: Boolean(parsed.entry.chat),
+      isChat,
       async run(signal) {
-        onEvent?.({ type: 'run-start', entry: parsed.entry.displayName, isChat: Boolean(parsed.entry.chat) });
-        const output = await invokeTool(parsed.entry, entryArgs, entryRaw, [], signal, parsed.entry.chat ? chatMessages : null);
-        onEvent?.({ type: 'run-done', output, files: workspace.snapshot(), steps: totalSteps });
-        return { output, files: workspace.snapshot(), steps: totalSteps };
+        onEvent?.({ type: 'run-start', entry: parsed.entry.displayName, isChat });
+        return runEntry(signal);
       },
       async sendChat(userText, signal) {
-        if (!parsed.entry.chat) throw new Error('Current script does not have Chat: true.');
+        if (!isChat) throw new Error('Current script does not have Chat: true.');
         const clean = String(userText ?? '').trim();
         if (!clean) throw new Error('Enter a message to send.');
         onEvent?.({ type: 'chat-user', text: clean });
         chatMessages.push({ role: 'user', content: clean });
-        const output = await invokeTool(parsed.entry, entryArgs, entryRaw, [], signal, chatMessages);
-        onEvent?.({ type: 'run-done', output, files: workspace.snapshot(), steps: totalSteps });
-        return { output, files: workspace.snapshot(), steps: totalSteps };
+        return runEntry(signal);
       },
     };
   }

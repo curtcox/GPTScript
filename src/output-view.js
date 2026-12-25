@@ -251,11 +251,17 @@
         el('div', { class: 'empty-state' },
           el('p', { text: 'Press Run (Ctrl/Cmd+Enter) to execute this script.' }),
           el('p', { class: 'empty-hint', text: 'LLM calls require a connected provider or browser model in AI Settings, or run #!sys.echo / #!node tools directly with zero cost.' }),
-          el('div', { class: 'empty-actions' },
-            el('button', { type: 'button', class: 'small-btn', text: 'AI Settings', onclick: () => this.onOpenAiSettings?.() }),
-            el('button', { type: 'button', class: 'small-btn', text: 'Copy assembled prompt', onclick: () => this.onCopyPrompt?.() })
-          )
+          this._modelActions('AI Settings')
         )
+      );
+    }
+
+    /** What to do without a model: connect one, or take the prompt elsewhere. */
+    _modelActions(settingsLabel) {
+      const button = (text, onclick) => el('button', { type: 'button', class: 'small-btn', text, onclick });
+      return el('div', { class: 'empty-actions' },
+        button(settingsLabel, () => this.onOpenAiSettings?.()),
+        button('Copy assembled prompt', () => this.onCopyPrompt?.())
       );
     }
 
@@ -414,10 +420,7 @@
           el('pre', { class: 'trace-pre', text: event.message })
         );
         if (event.offerSettings) {
-          card.append(el('div', { class: 'empty-actions' },
-            el('button', { type: 'button', class: 'small-btn', text: 'Open AI Settings', onclick: () => this.onOpenAiSettings?.() }),
-            el('button', { type: 'button', class: 'small-btn', text: 'Copy assembled prompt', onclick: () => this.onCopyPrompt?.() })
-          ));
+          card.append(this._modelActions('Open AI Settings'));
         }
         this.traceList.append(card);
         this._scrollBottom();

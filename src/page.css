@@ -1,0 +1,11 @@
+/* What the documentation and gallery pages share. */
+:root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #1b2540; background: #f6f7fb; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: #2f4cb8; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 20px 5vw; border-bottom: 1px solid #d9dfec; background: #ffffff; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1b2540; font-size: 20px; font-weight: 750; }
+@media (max-width: 600px) {
+  header { padding: 14px 16px; }
+  header > a:last-child { font-size: 13px; }
+}
