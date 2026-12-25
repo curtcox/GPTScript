@@ -52,7 +52,7 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
   - [x] Module-boundary rules: engines never import app or UI code, and only fragment-config imports the vendored kit ^check-boundaries after:tooling-survey who:claude done:2026-12-24
     ENGINES table and no-restricted-imports in eslint.config.mjs; the kit is imported by src/kit.mjs and kit-ai.mjs rather than fragment-config, so the gallery and offline pages do not load the app's config.
   - [x] Run the new checks in CI and before release through npm run check, and document them in AGENTS.md Maintenance & Verification ^check-ci after:check-duplication,check-lint,check-text-control,check-boundaries who:claude done:2026-12-24
-    CI's unit job runs npm run check, and deploy needs it. AGENTS.md Maintenance 5.
+    CI's unit job runs npm run check, and deploy needs it. AGENTS.md Maintenance 6.
   All parts done 2026-12-24.
 - [x] Global Tools references are not checked by the parser or drawn in the graph, though the runtime offers them: give the directive a relation ^global-tools-relation who:claude done:2026-12-24
   Global Tools has a relation (kind global-tool, gives global), so its references are checked and drawn; tests/graph.test.js. An undefined one is now an error, as in Tools.
@@ -62,7 +62,8 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
 - [ ] Decide whether #!node / #!js tools may use the network after Run: block it in src/gptscript-js-worker.js, or say before Run where data can go (PRINCIPLES.md §5.4) ^sandbox-network needs:decide who:curt
   Tested 2026-12-24 in Chromium: a tool's fetch POST reached a server on 127.0.0.1. Keys are not in the worker; the script's inputs and files are.
   2026-12-24: Curt chose to leave it for now; it stays declared as a deviation in AGENTS.md.
-- [/] Generate the CSP in index.html and gallery.html from fragment-kit.config.json (PRINCIPLES.md §3.2.1) ^csp-from-config who:claude
+- [x] Generate the CSP in index.html and gallery.html from fragment-kit.config.json (PRINCIPLES.md §3.2.1) ^csp-from-config who:claude done:2026-12-24
+  scripts/render-csp.mjs (npm run csp) writes both pages' policy from fragment-kit.config.json, and npm run check fails if one is stale. Same policies as before; tests/csp.test.js, and a copy with another AI host framed only that host. Deviation removed from AGENTS.md.
 - [ ] Serve .well-known/256t-app.json once the kit's registry has entries (PRINCIPLES.md §7.9.1) ^app-manifest
 
 ## Diagnostics

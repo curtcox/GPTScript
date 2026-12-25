@@ -7,7 +7,7 @@ Static, build-free GitHub Pages browser IDE for [GPTScript](https://docs.gptscri
 - **No bundler, no backend, no embedded API keys.** App engine scripts (`src/gptscript-*.js`, `src/examples.js`, `src/export.js`, `src/output-view.js`) expose globals in browsers and CommonJS exports in Node; orchestration uses native ES modules.
 - **Zero-cost live analysis, explicit LLM execution.** Edits debounce 250 ms to re-parse, update Ace gutter annotations, and render the escaped SVG Tool Graph. Opening URLs or accepting Ask AI edits never triggers paid LLM calls automatically.
 - **Opaque JS tool sandbox.** `#!node` / `#!js` tool blocks execute only inside `sdk.createSandbox({ origin: 'opaque' })` (`src/gptscript-sandbox.js` + `src/gptscript-js-worker.js`), which strips `caches`, `indexedDB`, `importScripts`, `Worker`, `SharedWorker`, and `navigator.storage` before user code runs. Never execute user tool code in the editor origin and never use `eval()` or `new Function()` in `src/`.
-- **Safe rendering & CSP.** Model outputs, tool results, and diagnostics use `textContent` / DOM nodes (never raw `innerHTML`). SVG graphs escape all text and validate numeric coordinates. Keep `sandboxBootstrapHash` in `fragment-kit.config.json` and `index.html` CSP in sync with `vendor/fragment-kit-v0.12.1/vendor/hashbin-sdk-v0.4.0.mjs`.
+- **Safe rendering & CSP.** Model outputs, tool results, and diagnostics use `textContent` / DOM nodes (never raw `innerHTML`). SVG graphs escape all text and validate numeric coordinates. The CSP of `index.html` and `gallery.html` is generated from `fragment-kit.config.json` by `scripts/render-csp.mjs`: never edit it in the pages. Keep the config's `sandboxBootstrapHash` in sync with `vendor/fragment-kit-v0.12.1/vendor/hashbin-sdk-v0.4.0.mjs`.
 - **Document envelope.** `format: "hashbin-diagram"`, `version: 1`, `type: "gptscript"`, `src`, `gptscript: { input, files, maxSteps }`. Storage keys use the `gptscriptonline:` prefix; caches use `gptscriptonline-`. `src/offline-extras.js` preserves `gptscriptonline-ai-models-*` caches across service worker updates.
 - **One definition each.** Directives, tool relations, `sys.*` tools and shebangs are defined only in `src/gptscript-language.js`; step, file and path limits only in `src/gptscript-document.js`. Add a directive or tool by adding a table entry, and read the tables everywhere else. `tests/single-source.test.js` fails on a second definition.
 - **Module boundaries.** Only `src/kit.mjs` and `src/kit-ai.mjs` import the vendored kit. The `src/gptscript-*.js` engines read only the engines listed for them in `ENGINES` in `eslint.config.mjs`, never the page or the app.
@@ -36,8 +36,6 @@ From the first audit, on 2026-12-24. Each entry is backed by evidence in this re
   http://127.0.0.1:*` from `index.html`. Opening a link runs nothing, and keys never reach the worker, but the script's
   inputs and files do. Plan: the owner decides whether to block the network there or to disclose it before Run.
   Task: `^sandbox-network`.
-- **§3.2.1** The CSP in `index.html` and `gallery.html` hard-codes `https://ai.hashbin.page`, so a fork that configures
-  another AI host in `fragment-kit.config.json` must edit HTML. Plan: generate the CSP from the config. Task: `^csp-from-config`.
 - **§7.9.1** No `.well-known/256t-app.json` is served (a SHOULD that no app meets yet). Plan: add it once the kit's
   registry has entries. Task: `^app-manifest`.
 
@@ -49,9 +47,10 @@ reading the calls, not by testing the kit. §7.6 does not apply: the app convert
 1. Samples live in `examples/*.gpt`, with their titles, tags, inputs and files in `examples/catalog.json`. `src/examples.js` is generated from them: run `npm run examples`, never edit it.
 2. After editing `docs/*.md`, run `npm run docs`.
 3. After changing samples or graph layout, run `npm run gallery:previews && npm run gallery`.
-4. After changing any shipped file, run `npm run offline`, then `npm run check`.
-5. `npm run check` also runs ESLint (`npm run lint`) and jscpd (`npm run duplication`, no clones allowed), here, in CI and so before every release. Nothing is suppressed, so fix the code. Why these tools: [todo/review-tooling.md](todo/review-tooling.md).
-6. Run full test suites: `npm test`, `npm run check`, `npm run test:contracts`, `npm run test:ai`, and `FULL_GALLERY=1 npm run test:browser`.
+4. After changing the AI hosts or `sandboxBootstrapHash` in `fragment-kit.config.json`, or the policy in `scripts/render-csp.mjs`, run `npm run csp`.
+5. After changing any shipped file, run `npm run offline`, then `npm run check`.
+6. `npm run check` also runs ESLint (`npm run lint`) and jscpd (`npm run duplication`, no clones allowed), here, in CI and so before every release. Nothing is suppressed, so fix the code. Why these tools: [todo/review-tooling.md](todo/review-tooling.md).
+7. Run full test suites: `npm test`, `npm run check`, `npm run test:contracts`, `npm run test:ai`, and `FULL_GALLERY=1 npm run test:browser`.
 
 ## Work tracking
 

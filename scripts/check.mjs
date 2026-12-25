@@ -47,6 +47,7 @@ const checks = {
   examples: script('scripts/render-examples.mjs', '--check'),
   previews: script('scripts/render-previews.mjs', '--check'),
   gallery: script('scripts/render-gallery.mjs', '--check'),
+  CSP: script('scripts/render-csp.mjs', '--check'),
   docs: script('scripts/render-docs.mjs', '--check'),
   offline: script('scripts/update-offline.mjs', '--check'),
   'Fragment Kit': script('vendor/fragment-kit-v0.12.1/tools/check.mjs', '--config', at('fragment-kit.config.json')),
