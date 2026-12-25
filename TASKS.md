@@ -19,9 +19,9 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
 - [ ] Audit against PRINCIPLES.md and declare the deviations in AGENTS.md, as the fleet audit of 2026-12-09 did for the other apps ^principles-audit
   - [ ] Fix the DRY and module-barrier findings of the 2026-12-20 architecture review ^dry-fixes
     - [ ] One declarative GPTScript language spec module that every other copy reads ^lang-spec
-      - [ ] Directive table (name, aliases, value type, default, validator) feeding the parser defaults, list/boolean handling, Ace highlighting, autocomplete and the Ask AI description ^lang-directives
-      - [ ] sys.* tool table (params, argument aliases, handler, browser support) replacing the parser's two sets and the workspace if-chain ^lang-sys-tools
-      - [ ] Tool-reference relations (tools, context, share tools, share context, agents) named once, used by parser, runtime and graph ^lang-relations
+      - [/] Directive table (name, aliases, value type, default, validator) feeding the parser defaults, list/boolean handling, Ace highlighting, autocomplete and the Ask AI description ^lang-directives who:claude
+      - [/] sys.* tool table (params, argument aliases, handler, browser support) replacing the parser's two sets and the workspace if-chain ^lang-sys-tools who:claude
+      - [/] Tool-reference relations (tools, context, share tools, share context, agents) named once, used by parser, runtime and graph ^lang-relations who:claude
     - [ ] One source for document limits: max-steps range and default, the 64-file cap, a single path sanitizer, sample documents built through type.normalize ^doc-limits
     - [ ] Generate src/examples.js from examples/*.gpt instead of keeping two hand-written copies ^examples-generated
     - [ ] Replace app.js's six cancel-and-apply sequences and loose state flags with one document-transition function; do it with or after the Fragment Kit v0.8.1 move ^doc-transition
