@@ -3,6 +3,7 @@
  * Pure JS, zero dependencies. Works in browsers (global GPTScriptRuntime) and Node (CommonJS). */
 (() => {
   const Language = typeof module !== 'undefined' && module.exports ? require('./gptscript-language.js') : globalThis.GPTScriptLanguage;
+  const Limits = typeof module !== 'undefined' && module.exports ? require('./gptscript-document.js') : globalThis.GPTScriptDocument;
   const Parser = typeof module !== 'undefined' && module.exports ? require('./gptscript-parser.js') : globalThis.GPTScriptParser;
   const Workspace = typeof module !== 'undefined' && module.exports ? require('./gptscript-workspace.js') : globalThis.GPTScriptWorkspace;
 
@@ -196,7 +197,7 @@
     };
   }
 
-  function createRuntime({ parsed, input = '', files = {}, maxSteps = 12, generate, model = '', runJsTool, onEvent, onPrompt, fetch: fetchImpl, now } = {}) {
+  function createRuntime({ parsed, input = '', files = {}, maxSteps = Limits.MAX_STEPS.default, generate, model = '', runJsTool, onEvent, onPrompt, fetch: fetchImpl, now } = {}) {
     if (!parsed || !parsed.entry) throw new Error('Cannot run an empty or invalid GPTScript.');
     const workspace = Workspace.createWorkspace(files, {
       fetch: fetchImpl,

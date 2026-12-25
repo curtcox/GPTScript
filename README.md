@@ -24,7 +24,8 @@ The site needs no build step. Node is used for unit tests, static checks, galler
 ```sh
 npm test                    # Node unit tests (parser, graph, workspace, runtime, URL/SRI)
 npm run docs                # Regenerate docs/*.html from docs/*.md
-npm run gallery:previews    # Regenerate deterministic SVG previews & check examples/*.gpt sync
+npm run examples            # Regenerate src/examples.js from examples/catalog.json and examples/*.gpt
+npm run gallery:previews    # The same, then regenerate deterministic SVG previews
 npm run gallery             # Regenerate gallery/covers/*.png via Playwright
 npm run offline             # Regenerate offline-assets.js hashes after any shipped asset change
 npm run check               # JS syntax, previews, gallery, docs, offline hashes, Fragment Kit checks

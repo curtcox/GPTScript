@@ -1,28 +1,20 @@
 import * as kit from '../vendor/fragment-kit-v0.12.1/src/index.js';
+import './gptscript-document.js';
 import appConfig from '../fragment-kit.config.json' with { type: 'json' };
 
 export const config = kit.createConfig(appConfig);
-export const DEFAULT_MAX_STEPS = 12;
 
-export function sanitizeWorkspacePath(raw) {
-  if (typeof raw !== 'string') throw new Error('Workspace file paths must be strings.');
-  const clean = raw.replace(/\\/g, '/').replace(/^\/+/, '').replace(/\/+$/, '');
-  if (!clean || clean.length > 200 || clean.includes('\0')) throw new Error('Invalid workspace file path.');
-  const parts = clean.split('/');
-  if (parts.some(p => !p || p === '.' || p === '..')) throw new Error('Workspace file paths cannot traverse directories.');
-  return parts.join('/');
-}
+const { MAX_STEPS, MAX_FILES, clampSteps, sanitizePath } = globalThis.GPTScriptDocument;
 
 export function normalizeFiles(raw) {
   if (raw == null) return {};
   if (typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Workspace files must be an object mapping paths to text.');
   const entries = Object.entries(raw);
-  if (entries.length > 64) throw new Error('Too many workspace files (maximum 64).');
+  if (entries.length > MAX_FILES) throw new Error(`Too many workspace files (maximum ${MAX_FILES}).`);
   const out = {};
   for (const [key, value] of entries) {
     if (typeof value !== 'string') throw new Error(`Workspace file "${key}" must be text.`);
-    const clean = sanitizeWorkspacePath(key);
-    out[clean] = value;
+    out[sanitizePath(key)] = value;
   }
   return out;
 }
@@ -38,22 +30,24 @@ export const type = {
     if (meta && (typeof meta !== 'object' || Array.isArray(meta))) throw new Error('Invalid gptscript metadata.');
     if (meta.input != null && typeof meta.input !== 'string') throw new Error('Script input must be text.');
     const files = normalizeFiles(meta.files);
-    const rawSteps = meta.maxSteps == null ? DEFAULT_MAX_STEPS : Number(meta.maxSteps);
+    const rawSteps = meta.maxSteps == null ? MAX_STEPS.default : Number(meta.maxSteps);
     if (!Number.isFinite(rawSteps)) throw new Error('Max steps must be a number.');
-    const maxSteps = Math.max(1, Math.min(50, Math.round(rawSteps)));
     return {
       src: value.src,
       gptscript: {
         input: meta.input ?? '',
         files,
-        maxSteps,
+        maxSteps: clampSteps(rawSteps),
       },
     };
   },
   isDefault(doc) {
-    return !doc.gptscript?.input && Object.keys(doc.gptscript?.files ?? {}).length === 0 && (doc.gptscript?.maxSteps ?? DEFAULT_MAX_STEPS) === DEFAULT_MAX_STEPS;
+    return !doc.gptscript?.input && Object.keys(doc.gptscript?.files ?? {}).length === 0 && (doc.gptscript?.maxSteps ?? MAX_STEPS.default) === MAX_STEPS.default;
   },
 };
+
+/** The document a gallery sample opens as. */
+export const sampleDocument = ({ src, input, files }) => type.normalize({ src, gptscript: { input, files } });
 
 export const urlState = kit.createUrlState({ config, type });
 

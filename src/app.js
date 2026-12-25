@@ -27,8 +27,8 @@ import {
   HashBinDocuments,
   HashBinStore,
   LZString,
-  DEFAULT_MAX_STEPS,
-  sanitizeWorkspacePath,
+  normalizeFiles,
+  sampleDocument,
   loadExecutionSDK,
 } from './fragment-config.mjs';
 
@@ -110,6 +110,9 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
 
   function state(name) { document.body.dataset.state = name; }
 
+  const { min, max, default: defaultSteps } = GPTScriptDocument.MAX_STEPS;
+  Object.assign($('max-steps'), { min, max, value: defaultSteps });
+
   // Virtual workspace starter files UI
   function renderFileControls() {
     const names = Object.keys(activeFiles).sort();
@@ -156,8 +159,8 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
     const raw = $('workspace-file-name').value.trim();
     if (!raw) return;
     try {
-      const clean = sanitizeWorkspacePath(raw);
-      if (!Object.hasOwn(activeFiles, clean)) activeFiles[clean] = '';
+      const clean = GPTScriptDocument.sanitizePath(raw);
+      activeFiles = normalizeFiles({ [clean]: '', ...activeFiles });
       selectedFile = clean;
       $('workspace-file-name').value = '';
       renderFileControls();
@@ -182,16 +185,10 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
   };
 
   function snapshot() {
-    const rawSteps = Number($('max-steps').value);
-    const maxSteps = Number.isFinite(rawSteps) ? Math.max(1, Math.min(50, Math.round(rawSteps))) : DEFAULT_MAX_STEPS;
-    return {
+    return type.normalize({
       src: editor.getValue(),
-      gptscript: {
-        input: $('script-input').value,
-        files: { ...activeFiles },
-        maxSteps,
-      },
-    };
+      gptscript: { input: $('script-input').value, files: activeFiles, maxSteps: $('max-steps').value },
+    });
   }
 
   function fingerprint() { return JSON.stringify(snapshot()); }
@@ -711,7 +708,7 @@ Object.assign(globalThis, { HashBinDocuments, LZString });
           ? GPTScriptExamples.catalog.find(item => item.id === parsed.id)
           : GPTScriptExamples.catalog[0];
         if (!sample) throw new Error('Sample not found. Open the Sample gallery to choose a script.');
-        const doc = { src: sample.src, gptscript: { input: sample.input || '', files: sample.files || {}, maxSteps: DEFAULT_MAX_STEPS } };
+        const doc = sampleDocument(sample);
         apply(doc);
         void libraryPanel?.opened(doc, { record: false });
         if (parsed.kind === 'example') history.replaceState(null, '', links().href);

@@ -1,6 +1,6 @@
 import { mountGallery, createStorage } from '../vendor/fragment-kit-v0.12.1/src/index.js';
 import { createAi, createAiSettings, createSampleChooser, handleAiCallback } from '../vendor/fragment-kit-v0.12.1/src/ai/index.js';
-import { urlState, config, type, DEFAULT_MAX_STEPS } from './fragment-config.mjs';
+import { urlState, config, type, sampleDocument } from './fragment-config.mjs';
 
 const container = document.getElementById('gallery');
 let callback = false;
@@ -21,10 +21,7 @@ if (!callback && !error) {
     title: sample.label,
     tags: sample.tags,
     description: sample.description,
-    document: {
-      src: sample.src,
-      gptscript: { input: sample.input || '', files: sample.files || {}, maxSteps: DEFAULT_MAX_STEPS },
-    },
+    document: sampleDocument(sample),
     cover: 'gallery/covers/' + sample.id + '.png',
   }));
 

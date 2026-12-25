@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { sampleDocument } from './src/fragment-config.mjs';
 
 const { catalog } = createRequire(import.meta.url)('./src/examples.js');
 const root = new URL('./', import.meta.url);
@@ -10,10 +11,7 @@ export default {
     title: sample.label,
     tags: sample.tags,
     description: sample.description,
-    document: {
-      src: sample.src,
-      gptscript: { input: sample.input || '', files: sample.files || {}, maxSteps: 12 },
-    },
+    document: sampleDocument(sample),
     cover: 'gallery/previews/' + sample.id + '.svg',
   })),
   output: 'gallery/covers',

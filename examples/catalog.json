@@ -1,0 +1,91 @@
+[
+  {
+    "id": "hello-world",
+    "label": "Hello GPTScript",
+    "tags": [
+      "basics",
+      "prompt",
+      "params"
+    ],
+    "description": "Minimal single-tool prompt with a typed Param and ${topic} interpolation.",
+    "input": "URL-fragment web apps"
+  },
+  {
+    "id": "multi-tool-research",
+    "label": "Multi-Tool Pipeline",
+    "tags": [
+      "multi-tool",
+      "orchestration",
+      "workflow"
+    ],
+    "description": "An entry coordinator delegating to separate outline and critique tools via --- blocks.",
+    "input": "Local-first browser AI"
+  },
+  {
+    "id": "structured-json",
+    "label": "Structured JSON Extractor",
+    "tags": [
+      "json",
+      "extraction",
+      "deterministic"
+    ],
+    "description": "Uses JSON Response: true and Temperature: 0 to extract structured action items.",
+    "input": "Priya will ship the v1.2 tag by Friday. Marco to update docs before Tuesday standup."
+  },
+  {
+    "id": "workspace-editor",
+    "label": "Virtual Workspace Assistant",
+    "tags": [
+      "sys-tools",
+      "files",
+      "workspace"
+    ],
+    "description": "Reads and writes files in the bundled virtual workspace using sys.ls, sys.read, sys.write, and sys.time.now.",
+    "files": {
+      "release-notes.txt": "v1.4.0\n- Added QR code scanner\n- Added IndexedDB local library\n- Improved mobile tab keyboard navigation\n"
+    }
+  },
+  {
+    "id": "interactive-chat",
+    "label": "Interactive Tutor Agent",
+    "tags": [
+      "chat",
+      "agent",
+      "interactive"
+    ],
+    "description": "Multi-turn Chat: true agent with a sub-tool for generating quick quiz questions."
+  },
+  {
+    "id": "context-and-shared-tools",
+    "label": "Context & Shared Tools",
+    "tags": [
+      "context",
+      "sys-echo",
+      "composition"
+    ],
+    "description": "Injects writing rules via #!sys.echo Context and shares sys.time.now via Share Tools.",
+    "input": "v2.0.0"
+  },
+  {
+    "id": "js-tool-calculator",
+    "label": "Sandboxed JavaScript Tool",
+    "tags": [
+      "javascript",
+      "sandbox",
+      "multi-tool"
+    ],
+    "description": "Pairs LLM planning with an exact #!/usr/bin/env node calculator running in an opaque worker sandbox.",
+    "input": "hosting:24, domain:12, storage:15, coffee:29"
+  },
+  {
+    "id": "web-page-summarizer",
+    "label": "Web Page Summarizer",
+    "tags": [
+      "http",
+      "sys-tools",
+      "web"
+    ],
+    "description": "Uses sys.http.html2text to fetch a CORS-enabled public HTTPS page and summarize it.",
+    "input": "https://docs.gptscript.ai/"
+  }
+]

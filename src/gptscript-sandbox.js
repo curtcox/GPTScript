@@ -7,7 +7,8 @@
       if (!res.ok) throw new Error('Failed to load GPTScript JS sandbox harness.');
       return res.text();
     })) {
-      this._harness ||= fetchText('src/gptscript-js-worker.js?v=1');
+      this._harness ||= Promise.all(['src/gptscript-document.js?v=1', 'src/gptscript-js-worker.js?v=1'].map(url => fetchText(url)))
+        .then(sources => sources.join('\n;\n'));
       this._harness.catch(() => { this._harness = null; });
       return this._harness;
     },

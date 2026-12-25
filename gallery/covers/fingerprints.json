@@ -1,10 +1,10 @@
 {
   "dependencies": {
-    "src/examples.js": "e0a78efb1607726be8d7c7fd1ff3f016865360119b597ff56381b5dce153b1be",
+    "src/examples.js": "f8380313de5c7fe256f5e3305a5121505a5c267f8b28e26b7dde738242d437ea",
     "src/gptscript-language.js": "f87886c1126914ba94bf6ce478b599dbebd360c3622579be94c7bc76b9830d2a",
     "src/gptscript-parser.js": "2e9e36bf9c1ba475b146d4a729560e4130b8e55ea83e6761ef5e32cb12fa5cf5",
     "src/gptscript-graph.js": "49eb17df631364a85006f5de12629d365bf76222f9c06433e2d2837df39f9a54",
-    "scripts/render-previews.mjs": "c4e3d241194427e0a2dad9a0ce5ad065fa05fb85b21cbcd806180c5d1b9fed6d",
+    "scripts/render-previews.mjs": "3d8482f0664e883c36957a4e64c80cc345eebdd0855ac583144ee15958ff4190",
     "gallery/previews/hello-world.svg": "2dc701ecbc8601fbb9d66f9d16b4ff46341156b3dfb578ed88eab8f9015222c3",
     "gallery/previews/multi-tool-research.svg": "98a652e531d9a0f375031bbf1820c4c3e89d444597bf19e05245381f2d2c68ae",
     "gallery/previews/structured-json.svg": "e726f0f84d33d8617e22b920d55794a4c5c4cd31cb2f7d69e39e315f042ae89d",
@@ -14,7 +14,7 @@
     "gallery/previews/js-tool-calculator.svg": "368c1746cfdf1570fa71a718d1fae14575c62deb5553341d860ae17e15621675",
     "gallery/previews/web-page-summarizer.svg": "e0a143901aa2a987982bbea4ec6946ef111612ba90ab9d7d98ffb37c53febe40"
   },
-  "renderer": "a33a5a059b6023ecc349d9a1bb4a43e72a3fe4f1e9f3aa0b8b5374f8c939b298",
+  "renderer": "e2601a6bebb6d739c3575ba7aca8f9ffbc03c794ae61824069293bc857d77593",
   "examples": {
     "hello-world": {
       "document": "014dadd4c01206a5070652dc5b486c4991f80bd8152e1322d8e0600e4b9cf5b0",

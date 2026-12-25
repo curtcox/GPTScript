@@ -8,8 +8,9 @@
     "test:ai": "node tests/browser/ai.cjs",
     "test:contracts": "playwright test --config vendor/fragment-kit-v0.12.1/testing/playwright.config.js",
     "check": "node scripts/check.mjs && tasklines check --strict TASKS.md",
+    "examples": "node scripts/render-examples.mjs",
     "gallery": "node scripts/render-gallery.mjs",
-    "gallery:previews": "node scripts/render-previews.mjs",
+    "gallery:previews": "npm run examples && node scripts/render-previews.mjs",
     "docs": "node scripts/render-docs.mjs",
     "offline": "node scripts/update-offline.mjs",
     "serve": "python3 -m http.server 8000"

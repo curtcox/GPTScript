@@ -45,3 +45,21 @@ test('sys.prompt consumes promptLines first and delegates to onPrompt callback',
   assert.equal(await ws.callSysTool('sys.prompt', { message: 'Name?' }), 'Ada');
   assert.equal(await ws.callSysTool('sys.prompt', { message: 'Next?' }), 'reply:Next?');
 });
+
+test('one path rule serves shared documents and the workspace', async () => {
+  const { sanitizePath, MAX_FILES, MAX_STEPS } = require('../src/gptscript-document.js');
+  const { type, sampleDocument } = await import('../src/fragment-config.mjs');
+  for (const path of ['./a.txt', '/a.txt', 'a.txt/', '\\a.txt']) {
+    assert.equal(sanitizePath(path), 'a.txt');
+    assert.deepEqual(type.normalize({ src: '', gptscript: { files: { [path]: 'x' } } }).gptscript.files, { 'a.txt': 'x' });
+    assert.deepEqual(Workspace.createWorkspace({ [path]: 'x' }).snapshot(), { 'a.txt': 'x' });
+  }
+  for (const path of ['', '..', 'a/../b', 'a//b', 'x'.repeat(201), 'a\0']) assert.throws(() => sanitizePath(path));
+
+  const files = Object.fromEntries(Array.from({ length: MAX_FILES }, (_, i) => [`f${i}`, '']));
+  assert.throws(() => type.normalize({ src: '', gptscript: { files: { ...files, extra: '' } } }), /maximum 64/);
+  assert.throws(() => Workspace.createWorkspace(files).write('extra', ''), /maximum of 64/);
+  const steps = maxSteps => type.normalize({ src: '', gptscript: { maxSteps } }).gptscript.maxSteps;
+  assert.deepEqual([steps(undefined), steps(0), steps('7.6'), steps(999)], [MAX_STEPS.default, MAX_STEPS.min, 8, MAX_STEPS.max]);
+  assert.equal(type.isDefault(sampleDocument({ src: 'Hi' })), true);
+});

@@ -27,6 +27,7 @@
     "src/fragment-config.mjs",
     "src/gallery.css",
     "src/gallery.js",
+    "src/gptscript-document.js",
     "src/gptscript-graph.js",
     "src/gptscript-js-worker.js",
     "src/gptscript-language.js",

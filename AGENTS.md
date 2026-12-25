@@ -14,7 +14,7 @@ Static, build-free GitHub Pages browser IDE for [GPTScript](https://docs.gptscri
 
 ## Maintenance & Verification
 
-1. Keep `examples/*.gpt` and `src/examples.js` identical (`npm run gallery:previews` enforces sync and regenerates `gallery/previews/*.svg`).
+1. Samples live in `examples/*.gpt`, with their titles, tags, inputs and files in `examples/catalog.json`. `src/examples.js` is generated from them: run `npm run examples`, never edit it.
 2. After editing `docs/*.md`, run `npm run docs`.
 3. After changing samples or graph layout, run `npm run gallery:previews && npm run gallery`.
 4. After changing any shipped file, run `npm run offline`, then `npm run check`.

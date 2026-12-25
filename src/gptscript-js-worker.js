@@ -1,6 +1,9 @@
 /* Opaque worker harness for sandboxed #!js / #!node GPTScript tool blocks.
  * Runs inside HashBin SDK createSandbox({ origin: 'opaque' }); never in the editor origin. */
 (() => {
+  // src/gptscript-document.js, loaded ahead of this file by src/gptscript-sandbox.js.
+  const { sanitizePath } = self.GPTScriptDocument;
+
   // Remove storage and nested-worker APIs before any user code executes.
   function disableApi(target, name) {
     try {
@@ -54,18 +57,18 @@
 
       const workspaceObj = Object.freeze({
         read(path) {
-          const clean = String(path ?? '').replace(/^\/+/, '');
+          const clean = sanitizePath(path);
           if (!files.has(clean)) throw new Error('File not found: ' + clean);
           return files.get(clean);
         },
         write(path, content) {
-          const clean = String(path ?? '').replace(/^\/+/, '');
+          const clean = sanitizePath(path);
           const text = String(content ?? '');
           files.set(clean, text);
           patches.push({ action: 'write', path: clean, content: text });
         },
         remove(path) {
-          const clean = String(path ?? '').replace(/^\/+/, '');
+          const clean = sanitizePath(path);
           files.delete(clean);
           patches.push({ action: 'remove', path: clean });
         },

@@ -42,6 +42,7 @@ const script = (path, ...args) => async () => {
 
 const checks = {
   syntax: checkSyntax,
+  examples: script('scripts/render-examples.mjs', '--check'),
   previews: script('scripts/render-previews.mjs', '--check'),
   gallery: script('scripts/render-gallery.mjs', '--check'),
   docs: script('scripts/render-docs.mjs', '--check'),

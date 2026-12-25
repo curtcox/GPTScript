@@ -59,11 +59,16 @@ const { catalog } = require('../../src/examples.js');
       'Param: b: Second number',
       '#!/usr/bin/env node',
       'const total = Number(args.a) + Number(args.b);',
-      'workspace.write("sum.txt", String(total));',
+      'workspace.write("./sum.txt", workspace.read("/seed.txt") + total);',
+      'try { workspace.write("../up.txt", ""); } catch (error) { console.log(error.message); }',
       'console.log("SUM=" + total);',
     ].join('\n');
     await page.evaluate(src => GPTScriptOnline.editor.setValue(src, -1), jsScript);
     await page.locator('#script-input').fill('a: 19\nb: 23');
+    await page.locator('#workspace-file-name').fill('./seed.txt');
+    await page.locator('#workspace-file-add').click();
+    await page.locator('#workspace-file-content').fill('total ');
+    assert.deepEqual(await page.locator('#max-steps').evaluate(input => [input.min, input.max, input.value]), ['1', '50', '12']);
     await page.waitForTimeout(400);
     assert.ok(new URL(page.url()).hash.startsWith('#v1.'));
 
@@ -74,7 +79,8 @@ const { catalog } = require('../../src/examples.js');
     assert.ok(jsOut.includes('SUM=42'), 'Expected opaque JS worker output SUM=42, got: ' + jsOut);
     await page.locator('#apply-run-files').waitFor({ state: 'visible' });
     await page.locator('#apply-run-files').click();
-    assert.ok((await page.locator('#workspace-file-list').textContent()).includes('sum.txt'));
+    assert.ok(jsOut.includes('cannot traverse directories'), jsOut);
+    assert.deepEqual(await page.evaluate(() => GPTScriptOnline.snapshot().gptscript.files), { 'seed.txt': 'total ', 'sum.txt': 'total 42' });
     console.log('Sandboxed #!node tool executed in opaque HashBin SDK worker and wrote workspace file');
 
     // 3. Test multi-tool LLM loop + sys.write + Chat: true with mocked OpenAI API

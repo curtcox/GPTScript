@@ -2,19 +2,11 @@
  * Pure JS, zero dependencies. Works in browsers (global GPTScriptWorkspace) and Node (CommonJS). */
 (() => {
   const Language = typeof module !== 'undefined' && module.exports ? require('./gptscript-language.js') : globalThis.GPTScriptLanguage;
+  const Limits = typeof module !== 'undefined' && module.exports ? require('./gptscript-document.js') : globalThis.GPTScriptDocument;
+  const { sanitizePath, trimPath, MAX_FILES, MAX_FILE_KIB } = Limits;
 
-  const MAX_FILES = 64;
-  const MAX_FILE_BYTES = 512 * 1024;
+  const MAX_FILE_BYTES = MAX_FILE_KIB * 1024;
   const MAX_HTTP_BYTES = 512 * 1024;
-
-  function sanitizePath(raw) {
-    if (typeof raw !== 'string') throw new Error('File path must be a string.');
-    const clean = raw.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '').replace(/\/+$/, '');
-    if (!clean || clean.length > 200 || clean.includes('\0')) throw new Error(`Invalid file path: "${raw}".`);
-    const parts = clean.split('/');
-    if (parts.some(p => !p || p === '.' || p === '..')) throw new Error(`Path cannot traverse directories: "${raw}".`);
-    return parts.join('/');
-  }
 
   function utf8Bytes(text) {
     return new TextEncoder().encode(String(text ?? '')).length;
@@ -79,7 +71,7 @@
     function write(rawPath, content) {
       const p = sanitizePath(rawPath);
       const text = String(content ?? '');
-      if (utf8Bytes(text) > MAX_FILE_BYTES) throw new Error(`File "${p}" exceeds the 512 KiB virtual workspace limit.`);
+      if (utf8Bytes(text) > MAX_FILE_BYTES) throw new Error(`File "${p}" exceeds the ${MAX_FILE_KIB} KiB virtual workspace limit.`);
       if (!files.has(p) && files.size >= MAX_FILES) throw new Error(`Virtual workspace reached maximum of ${MAX_FILES} files.`);
       const previous = files.has(p) ? files.get(p) : null;
       files.set(p, text);
@@ -96,21 +88,19 @@
       return `Removed ${p}`;
     }
 
-    function ls(dir = '') {
-      const prefix = String(dir ?? '').trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '').replace(/\/+$/, '');
-      const names = [...files.keys()]
-        .filter(k => !prefix || k === prefix || k.startsWith(prefix + '/'))
-        .sort();
-      return names.length ? names.join('\n') : '(workspace is empty)';
+    /** The workspace's file names in a directory, or all of them, in order. */
+    function namesIn(dir) {
+      const prefix = trimPath(String(dir ?? '').trim());
+      return [...files.keys()].filter(name => !prefix || name === prefix || name.startsWith(prefix + '/')).sort();
     }
 
-    function find(pattern = '*', dir = '') {
-      const prefix = String(dir ?? '').trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '').replace(/\/+$/, '');
+    function ls(dir) {
+      return namesIn(dir).join('\n') || '(workspace is empty)';
+    }
+
+    function find(pattern, dir) {
       const re = globToRegex(pattern || '*');
-      const matches = [...files.keys()]
-        .filter(k => (!prefix || k === prefix || k.startsWith(prefix + '/')) && re.test(k))
-        .sort();
-      return matches.length ? matches.join('\n') : '(no matching files)';
+      return namesIn(dir).filter(name => re.test(name)).join('\n') || '(no matching files)';
     }
 
     function stat(rawPath) {
@@ -182,7 +172,6 @@
   }
 
   const GPTScriptWorkspace = {
-    sanitizePath,
     htmlToText,
     interpolateTemplate,
     createWorkspace,
