@@ -9,6 +9,7 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
 - @curt Owner can:decide,review,release,secrets,ops,legal
 - @claude Coding agent can:js,css,html,tests,docs
 - @hashbin HashBin, where apps are registered
+- @fragmentkit Fragment Kit, in ../Tools-for-pages-with-state-in-URL-fragments
 
 ## Open
 
@@ -60,17 +61,19 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
   No suppressions left, eslint-suppressions.json removed. Engines: identical to the old ones over 12,008 scripts and 8,000 scripted-model runs. app.js went from 741 lines to under 400, in eleven modules, checked by the full browser suites.
 - [x] Add a LICENSE file with the MIT License for this app's own code (PRINCIPLES.md §2.1) ^add-license needs:legal who:curt,claude done:2026-12-24
   LICENSE is the MIT text the sibling apps use. Curt approved it on 2026-12-24 and asked Claude to add it, so --force was used to take over the task. Deviation removed from AGENTS.md.
-- [ ] Decide whether #!node / #!js tools may use the network after Run: block it in src/gptscript-js-worker.js, or say before Run where data can go (PRINCIPLES.md §5.4) ^sandbox-network needs:decide who:curt
+- [ ] Decide whether #!node / #!js tools may use the network after Run: block it in src/gptscript-js-worker.js, or say before Run where data can go (PRINCIPLES.md §5.4) ^sandbox-network needs:decide who:curt start:2027-03-27
   Tested 2026-12-24 in Chromium: a tool's fetch POST reached a server on 127.0.0.1. Keys are not in the worker; the script's inputs and files are.
   2026-12-24: Curt chose to leave it for now; it stays declared as a deviation in AGENTS.md.
+  Put off by the owner, as noted above. No date was named, so this returns for a look on 2027-03-27
 - [x] Generate the CSP in index.html and gallery.html from fragment-kit.config.json (PRINCIPLES.md §3.2.1) ^csp-from-config who:claude done:2026-12-24
   scripts/render-csp.mjs (npm run csp) writes both pages' policy from fragment-kit.config.json, and npm run check fails if one is stale. Same policies as before; tests/csp.test.js, and a copy with another AI host framed only that host. Deviation removed from AGENTS.md.
 - [ ] Serve .well-known/256t-app.json once the kit's registry has entries (PRINCIPLES.md §7.9.1) ^app-manifest
 
 ## Diagnostics
 
-- [ ] Fragment Kit releases "Report a problem" (its ^diag-kit) ^diag-ready who:fragmentkit #external
+- [x] Fragment Kit releases "Report a problem" (its ^diag-kit) ^diag-ready who:fragmentkit #external done:2026-12-27
   Fragment Kit v0.12.0 is released (2026-12-23) with it
+  Finished in Tools-for-pages-with-state-in-URL-fragments as ^diag-kit on 2026-12-23 (tasklines audit --fix)
 - [x] "Report a problem": send a diagnostic log through SubEtha ^diagnostics needs:tests who:claude after:diag-ready done:2026-12-23
   Owner decisions 2026-12-22. An app sends a log only when the person agrees: they press "Report a problem", or accept the offer made after an error. They see exactly what will be sent first. Tokens, keys and message contents are always removed. Reports are encrypted on the sender's device; only the topic's owner, and agents the owner gives a read-only key, can read them. Everyone can report, signed in or not. An unpaid user can send 5 reports an hour and 20 a day from one device; a report sent in parts counts once.
   Take it from the pinned Fragment Kit release, set this app's topic in its configuration (none in a fork until its owner sets one), and record this app's own steps and errors. Leave out the script and its input unless the person adds them. Test that reporting works signed out, that planted secrets are removed, and that nothing is sent without agreement. Disclose it where the app says what it sends.
