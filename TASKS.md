@@ -1,6 +1,6 @@
 # GPTScript Online: work
 
-The work list for this repository, in [Tasklines](https://github.com/curtcox/todo/blob/v0.1.0/docs/formats/tasklines.md):
+The work list for this repository, in [Tasklines](https://github.com/curtcox/todo/blob/v0.2.0/docs/formats/tasklines.md):
 the only record of what is done and what is left. Agents: see "Work tracking" in [AGENTS.md](AGENTS.md).
 
 Published at https://curtcox.github.io/GPTScript/. This list started on 2026-12-12 with no earlier
