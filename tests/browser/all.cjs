@@ -99,8 +99,8 @@ const { catalog } = require('../../src/examples.js');
       }
       if (body.stream) {
         const sse = [
-          'data: ' + JSON.stringify({ model: 'gpt-4.1-mini-2025-04-14', choices: [{ index: 0, delta: { content: reply }, finish_reason: null }] }),
-          'data: ' + JSON.stringify({ model: 'gpt-4.1-mini-2025-04-14', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 40, completion_tokens: 20, total_tokens: 60 } }),
+          'data: ' + JSON.stringify({ model: 'gpt-6-luna', choices: [{ index: 0, delta: { content: reply }, finish_reason: null }] }),
+          'data: ' + JSON.stringify({ model: 'gpt-6-luna', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 40, completion_tokens: 20, total_tokens: 60 } }),
           'data: [DONE]',
           '',
         ].join('\n\n');
@@ -112,7 +112,7 @@ const { catalog } = require('../../src/examples.js');
         contentType: 'application/json',
         body: JSON.stringify({
           id: 'chatcmpl-test',
-          model: 'gpt-4.1-mini-2025-04-14',
+          model: 'gpt-6-luna',
           choices: [{ index: 0, message: { role: 'assistant', content: reply }, finish_reason: 'stop' }],
           usage: { prompt_tokens: 40, completion_tokens: 20, total_tokens: 60 },
         }),
