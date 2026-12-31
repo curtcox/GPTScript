@@ -15,7 +15,8 @@ work record; its first tasks are proposals drawn from AGENTS.md and the rest of 
 
 - [x] Static IDE: editor, tool graph, explicit LLM runs, sandboxed JS tools, sharing, HashBin, library, offline ^ide done:2026-11-30
 - [ ] HashBin client ID in `index.html`, then `npm run offline` and a live save test ^hashbin-client-id
-  - [ ] Register GPTScript Online on HashBin for `https://gptscript.hashbin.page/`, and give the public client ID ^register-hashbin needs:ops who:curt #external
+  - [ ] Register GPTScript Online on HashBin for `https://gptscript.hashbin.page/`, and give the public client ID ^register-hashbin who:claude
+    Owner 2026-12-31 (asked in session): agents may do this, including the production secret and the deploy it needs, with the owner approving each key or setting at devicebasedauth.org. Use hashbin.org scripts/register-app.mjs with a key that has apps:register for the origin https://gptscript.hashbin.page, asked for through DBA.
 - [x] Move from Fragment Kit v0.5.0 to v0.8.1, the version the rest of the fleet pins ^kit-0.8.1 done:2026-12-24
   The app has pinned Fragment Kit v0.12.1 since 2026-12-23 (d8689b4), past v0.8.1. The unused vendor/fragment-kit-v0.5.0 folder was deleted on 2026-12-24 with Curt's approval.
 - [x] Audit against PRINCIPLES.md and declare the deviations in AGENTS.md, as the fleet audit of 2026-12-09 did for the other apps ^principles-audit who:claude done:2026-12-24
